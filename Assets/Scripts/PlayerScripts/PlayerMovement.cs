@@ -3,9 +3,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Attach to the Player. Handles walking and jumping only.
-// Dash and drop-through are separate components (composition over one giant Player script).
-[RequireComponent(typeof(Rigidbody2D))]
-[RequireComponent(typeof(GroundCheck))]
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Input")]
@@ -22,12 +19,18 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float jumpForce = 12f;
     [Tooltip("Seconds after leaving a ledge where you can still jump.")]
     [SerializeField] private float coyoteTime = 0.1f;
+    [SerializeField] private float fallGravityMultiplier = 1.6f;
+
     [Tooltip("Seconds before landing where a jump press is remembered.")]
     [SerializeField] private float jumpBufferTime = 0.12f;
-    [Tooltip("Releasing jump early multiplies upward speed by this (lower = shorter hop).")]
-    [SerializeField, Range(0f, 1f)] private float jumpCutMultiplier = 0.5f;
-    [Tooltip("Extra gravity while falling so jumps feel snappy.")]
-    [SerializeField] private float fallGravityMultiplier = 1.6f;
+    private float jumpBufferCounter;
+
+    [Header("Air Jump")]
+    [SerializeField] private float airJumpForce = 10f;
+    [SerializeField] private int maxAirJumps = 1;
+    private int airJumpsRemaining;
+    private bool hasUsedGroundJump;
+    private bool wasGroundedLastFrame;
 
     [Header("Visuals")]
     [SerializeField] private SpriteRenderer spriteRenderer;
@@ -37,7 +40,6 @@ public class PlayerMovement : MonoBehaviour
 
     private bool movementLocked;
     private float coyoteCounter;
-    private float jumpBufferCounter;
 
     // Read-only info for other components (PlayerDash uses these)
     public float MoveSpeed => moveSpeed;
@@ -49,47 +51,81 @@ public class PlayerMovement : MonoBehaviour
     public event Action Jumped;
 
     // You can jump if you were grounded recently AND you are not already moving upward.
-    private bool CanJump => coyoteCounter > 0f && rb.linearVelocity.y <= 0.1f;
+    private bool CanJump => ground.IsGrounded ? !hasUsedGroundJump : (!hasUsedGroundJump && coyoteCounter > 0f) || airJumpsRemaining > 0;
 
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         ground = GetComponent<GroundCheck>();
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+        airJumpsRemaining = maxAirJumps;
 
-        if (moveAction == null || jumpAction == null)
-            Debug.LogError("PlayerMovement: moveAction or jumpAction is not assigned.", this);
     }
 
     void OnEnable()
     {
-        if (moveAction == null || jumpAction == null) return;
+        if (jumpAction != null)
+        {
+            jumpAction.action.Enable();
+            jumpAction.action.performed += OnJump;
+        }
 
-        moveAction.action.Enable();
-        jumpAction.action.Enable();
-        jumpAction.action.performed += OnJump;
-        jumpAction.action.canceled += OnJumpReleased;
+        if (moveAction != null)
+        {
+            moveAction.action.Enable();
+        }
+
     }
 
     void OnDisable()
     {
-        if (moveAction == null || jumpAction == null) return;
+        if (jumpAction != null )
+        {
+            jumpAction.action.performed -= OnJump;
+            jumpAction.action.Disable();
+        } 
 
-        jumpAction.action.performed -= OnJump;
-        jumpAction.action.canceled -= OnJumpReleased;
-        moveAction.action.Disable();
-        jumpAction.action.Disable();
+        if (moveAction != null)
+        {
+            moveAction.action.Disable();
+
+        }
+        
     }
 
     void Update()
     {
+
+        bool isGrounded = ground.IsGrounded;
+
         // Timers counted down every frame
-        coyoteCounter = ground.IsGrounded ? coyoteTime : Mathf.Max(0f, coyoteCounter - Time.deltaTime);
-        jumpBufferCounter = Mathf.Max(0f, jumpBufferCounter - Time.deltaTime);
+
+        if (isGrounded && !wasGroundedLastFrame)
+        {
+            airJumpsRemaining = maxAirJumps;
+            hasUsedGroundJump = false;
+        }
+
+        if (isGrounded)
+        {
+            coyoteCounter = coyoteTime;
+        }
+
+        else
+        {
+            coyoteCounter = Mathf.Max(0f, coyoteCounter - Time.deltaTime);
+        }
+
+        wasGroundedLastFrame = isGrounded;
+
+        jumpBufferCounter = Mathf.Max(0f, jumpBufferCounter - Time.deltaTime);//Decreases the jump buffer counter every frame, so it will eventually reach 0 if the player doesn't land in time.
 
         // A jump was pressed just before landing: do it now
         if (jumpBufferCounter > 0f && !movementLocked && CanJump)
+        {
             DoJump();
+        }
+            
     }
 
     void FixedUpdate()
@@ -105,21 +141,33 @@ public class PlayerMovement : MonoBehaviour
         if (moveAction == null) return;
 
         float input = moveAction.action.ReadValue<Vector2>().x;
+
         float targetX = input * moveSpeed;
-
-        // Speed up when pushing a direction, slow down when letting go. Weaker control in the air.
         float rate = Mathf.Abs(input) > 0.1f ? acceleration : deceleration;
-        if (!ground.IsGrounded) rate *= airControl;
 
-        float newX = Mathf.MoveTowards(rb.linearVelocity.x, targetX, rate * Time.fixedDeltaTime);
+        if (!ground.IsGrounded)
+            rate *= airControl;
+
+        float newX = Mathf.MoveTowards(
+            rb.linearVelocity.x,
+            targetX,
+            rate * Time.fixedDeltaTime
+        );
+
         rb.linearVelocity = new Vector2(newX, rb.linearVelocity.y);
 
         if (Mathf.Abs(input) > 0.1f)
-        {
-            FacingDirection = input > 0f ? 1 : -1;
-            if (spriteRenderer != null) spriteRenderer.flipX = FacingDirection < 0;
-        }
+            UpdateFacingDirection(input);
     }
+
+    private void UpdateFacingDirection(float input)
+    {
+        FacingDirection = input > 0f ? 1 : -1;
+
+        if (spriteRenderer != null)
+            spriteRenderer.flipX = FacingDirection < 0;
+    }
+
 
     // Extra downward pull while falling. Added to the velocity (not the gravityScale),
     // so it automatically becomes 0 during a dash, when PlayerDash sets gravityScale to 0.
@@ -133,26 +181,46 @@ public class PlayerMovement : MonoBehaviour
 
     void OnJump(InputAction.CallbackContext context)
     {
-        if (movementLocked) return;
+        if (movementLocked)
+        {
+            return;
+        }
 
         if (CanJump)
-            DoJump();
+        {
+           DoJump();
+        }
+            
         else
+        {
             jumpBufferCounter = jumpBufferTime; // remember the press in case we land in a moment
+        }
+            
     }
 
-    // Variable jump height: letting go early cuts the jump short
-    void OnJumpReleased(InputAction.CallbackContext context)
-    {
-        if (rb.linearVelocity.y > 0f)
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * jumpCutMultiplier);
-    }
-
+    //Resets the jump variables and applies the jump force to the player. 
     private void DoJump()
     {
-        coyoteCounter = 0f;
-        jumpBufferCounter = 0f;
-        rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+        bool isAirJump = hasUsedGroundJump || coyoteCounter <= 0f && !ground.IsGrounded;
+
+        coyoteCounter = 0f;// reset coyote time so we can't jump again until we land
+        jumpBufferCounter = 0f; // reset jump buffer so we don't jump again until we land
+
+        float currentJumpForce;
+
+        if (isAirJump)
+        {
+            airJumpsRemaining--;
+            currentJumpForce = airJumpForce;
+        }
+        else
+        {
+            hasUsedGroundJump = true;
+            currentJumpForce = jumpForce;
+        }
+
+        rb.linearVelocity = new Vector2(rb.linearVelocity.x, currentJumpForce);
+
         Jumped?.Invoke();
     }
 }

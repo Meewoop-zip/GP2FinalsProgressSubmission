@@ -1,100 +1,150 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Attach to the Player.
-// HOLD the Drop input to pass through every one-way platform: standing, jumping up, or falling.
-// Release it to land on platforms again.
-[RequireComponent(typeof(GroundCheck))]
-[RequireComponent(typeof(Collider2D))]
+// TAP the Drop input while standing on a one-way platform to fall through it.
+// Standalone: works with any movement script (it does not need GroundDetector).
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlatformDrop : MonoBehaviour
 {
     [Header("Input")]
-    [Tooltip("The separate Drop action (Button). Holding it means 'pass through platforms'.")]
+    [Tooltip("The Drop action (Button). Drag it from your Input Actions asset. Leave empty only if you hook the Drop method through PlayerInput events instead.")]
     [SerializeField] private InputActionReference dropAction;
 
+    [Header("References")]
+    [Tooltip("The player's solid body collider. Leave empty to use the first Collider2D on this object.")]
+    [SerializeField] private Collider2D playerCollider;
+
     [Header("Platforms")]
-    [Tooltip("The Platform layer. Must match the Platform Layers on GroundDetector.")]
+    [Tooltip("The layer your one-way platforms are on.")]
     [SerializeField] private LayerMask platformLayers;
 
-    private GroundCheck ground;
-    private Collider2D playerCollider;
-    private Rigidbody2D rb;
+    [Header("Platform Detection")]
+    [Tooltip("How far below the feet we look for a platform.")]
+    [SerializeField] private float checkDistance = 0.1f;
+    [Tooltip("Width of the check compared to the player collider.")]
+    [SerializeField, Range(0.1f, 1f)] private float widthRatio = 0.8f;
+    [Tooltip("Dropping is not allowed while moving upward faster than this.")]
+    [SerializeField] private float maxUpwardSpeed = 0.1f;
 
-    private LayerMask originalExcludeLayers;
-    private bool passingThrough;
+    [Header("Drop Settings")]
+    [Tooltip("Safety limit: collision with the platform is always restored after this many seconds.")]
+    [SerializeField] private float maxDropTime = 0.6f;
+
+    [Header("Debug")]
+    [SerializeField] private bool showDebugLogs = true;
+
+    private Rigidbody2D rb;
+    private Collider2D currentPlatform;
+    private bool isDropping;
+
+    public bool IsDropping => isDropping;
 
     void Awake()
     {
-        ground = GetComponent<GroundCheck>();
-        playerCollider = GetComponent<Collider2D>();
         rb = GetComponent<Rigidbody2D>();
+        if (playerCollider == null) playerCollider = GetComponent<Collider2D>();
 
-        originalExcludeLayers = playerCollider.excludeLayers;
-
-        if (dropAction == null)
-            Debug.LogError("PlatformDropThrough: dropAction is not assigned.", this);
+        if (playerCollider == null)
+            Debug.LogError("PlatformTapDrop: no player collider found.", this);
         if (platformLayers.value == 0)
-            Debug.LogWarning("PlatformDropThrough: platformLayers is empty, nothing can be passed through.", this);
-
+            Debug.LogWarning("PlatformTapDrop: platformLayers is empty, nothing can be dropped through.", this);
+        if (dropAction == null)
+            Debug.LogWarning("PlatformTapDrop: no Drop Action assigned. Drag the Drop action into the slot, or hook the Drop method through PlayerInput events.", this);
     }
 
     void OnEnable()
     {
-        if (dropAction != null) dropAction.action.Enable();
-        Debug.Log("PlatformDropThrough enabled", this);
+        if (dropAction == null) return;
+
+        dropAction.action.Enable();
+        dropAction.action.performed += OnDropPerformed;
     }
 
     void OnDisable()
     {
-        // Never leave the player unable to touch platforms if this component is switched off
-        if (passingThrough) StopPassingThrough();
+        // Never leave a platform permanently ignored if this component is switched off mid-drop
+        if (isDropping) EndDrop();
+
+        if (dropAction != null)
+            dropAction.action.performed -= OnDropPerformed;
     }
 
-    void Update()
+    void OnDropPerformed(InputAction.CallbackContext context)
     {
-        if (dropAction == null) return;
+        TryDrop();
+    }
 
-        bool dropHeld = dropAction.action.IsPressed();
+    // Optional: only needed if you use PlayerInput Unity Events instead of the Drop Action slot above.
+    public void Drop(InputAction.CallbackContext context)
+    {
+        if (context.performed) TryDrop();
+    }
 
-        if (dropHeld && !passingThrough)
+    private void TryDrop()
+    {
+        if (playerCollider == null || isDropping) return;
+
+        if (rb.linearVelocity.y > maxUpwardSpeed)
         {
-            Debug.Log("Key pressed. Starting pass-through.");
-            StartPassingThrough();
-            
+            Log("Drop pressed while moving upward, ignored.");
+            return;
         }
-        else if (!dropHeld && passingThrough && !IsInsidePlatform())
+
+        Collider2D platform = FindPlatformUnderFeet();
+        if (platform == null)
         {
-            // Only switch platforms back on once we are fully clear of them,
-            // otherwise the physics would shove the player out of the platform.
-            StopPassingThrough();
+            Log("Drop pressed but no platform under the feet. Check Platform Layers and the platform's layer.");
+            return;
         }
+
+        StartCoroutine(DropRoutine(platform));
     }
 
-    private void StartPassingThrough()
-    {
-        passingThrough = true;
-        Debug.Log("Pass-through started");
-
-        // Only THIS collider stops colliding with the platform layers. Other objects are not affected.
-        playerCollider.excludeLayers = platformLayers;
-        Debug.Log("Current Exclude Layers: " + playerCollider.excludeLayers.value);
-        ground.SetPlatformsIgnored(true);
-
-        rb.WakeUp(); // a resting Rigidbody could otherwise stay asleep on the platform
-    }
-
-    private void StopPassingThrough()
-    {
-        playerCollider.excludeLayers = originalExcludeLayers;
-        ground.SetPlatformsIgnored(false);
-        passingThrough = false;
-    }
-
-    // Are we currently overlapping any platform?
-    private bool IsInsidePlatform()
+    // A thin box just under the feet, slightly narrower than the player
+    private Collider2D FindPlatformUnderFeet()
     {
         Bounds b = playerCollider.bounds;
-        return Physics2D.OverlapBox(b.center, b.size * 0.95f, 0f, platformLayers) != null;
+        Vector2 size = new Vector2(b.size.x * widthRatio, checkDistance);
+        Vector2 center = new Vector2(b.center.x, b.min.y - checkDistance * 0.5f);
+
+        return Physics2D.OverlapBox(center, size, 0f, platformLayers);
     }
+
+    private IEnumerator DropRoutine(Collider2D platform)
+    {
+        isDropping = true;
+        currentPlatform = platform;
+
+        // Only THIS one platform is ignored. Solid ground and everything else keep colliding.
+        Physics2D.IgnoreCollision(playerCollider, platform, true);
+        rb.WakeUp(); // a resting Rigidbody could otherwise stay asleep on the platform
+
+        // Wait until the player is COMPLETELY below the platform (not a fixed time)
+        float timer = 0f;
+        while (timer < maxDropTime && platform != null && playerCollider.bounds.max.y > platform.bounds.min.y)
+        {
+            timer += Time.deltaTime;
+            yield return null;
+        }
+
+        EndDrop();
+    }
+
+    private void EndDrop()
+    {
+        // The platform may have been destroyed during the drop (for example a level chunk despawning)
+        if (currentPlatform != null)
+            Physics2D.IgnoreCollision(playerCollider, currentPlatform, false);
+
+        currentPlatform = null;
+        isDropping = false;
+    }
+
+    private void Log(string message)
+    {
+        if (showDebugLogs) Debug.Log("PlatformTapDrop: " + message, this);
+    }
+
 }

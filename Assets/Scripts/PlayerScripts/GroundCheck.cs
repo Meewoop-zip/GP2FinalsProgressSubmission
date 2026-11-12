@@ -1,10 +1,7 @@
 using System;
 using UnityEngine;
 
-// Attach to the Player.
-// Answers one question for the other player scripts: "am I standing on something?"
-[RequireComponent(typeof(Rigidbody2D))]
-[RequireComponent(typeof(Collider2D))]
+// Checks for ground and platforms below the player, and reports whether the player is grounded.
 public class GroundCheck : MonoBehaviour
 {
     [Header("Ground Check")]
@@ -18,6 +15,8 @@ public class GroundCheck : MonoBehaviour
     [SerializeField, Range(0.1f, 1f)] private float widthRatio = 0.8f;
     [Tooltip("Moving upward faster than this means NOT grounded (stops rising through a one-way platform from counting as ground).")]
     [SerializeField] private float maxUpwardSpeed = 0.1f;
+
+    [SerializeField] private Transform groundCheckBox;
 
     private Rigidbody2D rb;
     private Collider2D col;
@@ -45,11 +44,11 @@ public class GroundCheck : MonoBehaviour
     {
         bool wasGrounded = IsGrounded;
 
-        Collider2D hit = FindGround();
-        bool standing = hit != null && rb.linearVelocity.y <= maxUpwardSpeed;
+        Collider2D contact = FindGround();
+        bool standing = contact != null && rb.linearVelocity.y <= maxUpwardSpeed;
 
         IsGrounded = standing;
-        CurrentGround = standing ? hit : null;
+        CurrentGround = standing ? contact : null;
 
         if (IsGrounded && !wasGrounded)
             Landed?.Invoke();
@@ -61,14 +60,16 @@ public class GroundCheck : MonoBehaviour
     {
         Bounds b = col.bounds;
         Vector2 size = new Vector2(b.size.x * widthRatio, checkDistance);
-        Vector2 center = new Vector2(b.center.x, b.min.y - checkDistance * 0.5f);
+        Vector2 center = groundCheckBox.position;
 
-        Collider2D hit = Physics2D.OverlapBox(center, size, 0f, groundLayers);
+        Collider2D contact = Physics2D.OverlapBox(center, size, 0f, groundLayers);
 
-        if (hit == null && !platformsIgnored)
-            hit = Physics2D.OverlapBox(center, size, 0f, platformLayers);
-
-        return hit;
+        if (contact == null && !platformsIgnored)
+        {
+            contact = Physics2D.OverlapBox(center, size, 0f, platformLayers);
+        }
+            
+        return contact;
     }
 
     // PlatformDropThrough turns this on while the player passes through platforms,
@@ -86,8 +87,7 @@ public class GroundCheck : MonoBehaviour
 
         Bounds b = c.bounds;
         Gizmos.color = IsGrounded ? Color.green : Color.red;
-        Gizmos.DrawWireCube(
-            new Vector3(b.center.x, b.min.y - checkDistance * 0.5f, 0f),
-            new Vector3(b.size.x * widthRatio, checkDistance, 0f));
+        Gizmos.DrawWireCube(groundCheckBox.position, new Vector3(b.size.x * widthRatio, checkDistance, 0f));
+
     }
 }
