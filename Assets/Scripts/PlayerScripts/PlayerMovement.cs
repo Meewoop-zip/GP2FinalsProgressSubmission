@@ -37,13 +37,13 @@ public class PlayerMovement : MonoBehaviour
 
     private Rigidbody2D rb;
     private GroundCheck ground;
-
     private bool movementLocked;
     private float coyoteCounter;
 
     // Read-only info for other components (PlayerDash uses these)
     public float MoveSpeed => moveSpeed;
     public int FacingDirection { get; private set; } = 1;
+
     public bool IsMovementLocked => movementLocked;
     public void SetMovementLocked(bool locked) => movementLocked = locked;
 
@@ -57,7 +57,8 @@ public class PlayerMovement : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         ground = GetComponent<GroundCheck>();
-        if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer == null) { spriteRenderer = GetComponent<SpriteRenderer>(); }
+
         airJumpsRemaining = maxAirJumps;
 
     }
@@ -79,18 +80,18 @@ public class PlayerMovement : MonoBehaviour
 
     void OnDisable()
     {
-        if (jumpAction != null )
+        if (jumpAction != null)
         {
             jumpAction.action.performed -= OnJump;
             jumpAction.action.Disable();
-        } 
+        }
 
         if (moveAction != null)
         {
             moveAction.action.Disable();
 
         }
-        
+
     }
 
     void Update()
@@ -125,7 +126,7 @@ public class PlayerMovement : MonoBehaviour
         {
             DoJump();
         }
-            
+
     }
 
     void FixedUpdate()
@@ -135,6 +136,7 @@ public class PlayerMovement : MonoBehaviour
         if (!movementLocked)
             HandleHorizontalMovement();
     }
+
 
     private void HandleHorizontalMovement()
     {
@@ -148,11 +150,7 @@ public class PlayerMovement : MonoBehaviour
         if (!ground.IsGrounded)
             rate *= airControl;
 
-        float newX = Mathf.MoveTowards(
-            rb.linearVelocity.x,
-            targetX,
-            rate * Time.fixedDeltaTime
-        );
+        float newX = Mathf.MoveTowards(rb.linearVelocity.x, targetX, rate * Time.fixedDeltaTime);
 
         rb.linearVelocity = new Vector2(newX, rb.linearVelocity.y);
 
@@ -188,14 +186,14 @@ public class PlayerMovement : MonoBehaviour
 
         if (CanJump)
         {
-           DoJump();
+            DoJump();
         }
-            
+
         else
         {
             jumpBufferCounter = jumpBufferTime; // remember the press in case we land in a moment
         }
-            
+
     }
 
     //Resets the jump variables and applies the jump force to the player. 

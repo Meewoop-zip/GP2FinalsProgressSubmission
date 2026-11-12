@@ -18,6 +18,9 @@ public class GroundCheck : MonoBehaviour
 
     [SerializeField] private Transform groundCheckBox;
 
+    [Header("Debug")]
+    [SerializeField] private bool showGroundCheckGizmo = true;
+
     private Rigidbody2D rb;
     private Collider2D col;
     private bool platformsIgnored;
@@ -82,6 +85,8 @@ public class GroundCheck : MonoBehaviour
     // Select the Player in the Scene view to see the check box (green = grounded, red = in the air)
     void OnDrawGizmosSelected()
     {
+        if (!showGroundCheckGizmo) return;
+
         Collider2D c = GetComponent<Collider2D>();
         if (c == null) return;
 

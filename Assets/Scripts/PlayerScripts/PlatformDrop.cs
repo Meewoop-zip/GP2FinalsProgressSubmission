@@ -2,28 +2,25 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Attach to the Player.
-// TAP the Drop input while standing on a one-way platform to fall through it.
+
 // Standalone: works with any movement script (it does not need GroundDetector).
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlatformDrop : MonoBehaviour
 {
-    [Header("Input")]
-    [Tooltip("The Drop action (Button). Drag it from your Input Actions asset. Leave empty only if you hook the Drop method through PlayerInput events instead.")]
+    [Header("Input/Reference")]
+    
     [SerializeField] private InputActionReference dropAction;
-
-    [Header("References")]
-    [Tooltip("The player's solid body collider. Leave empty to use the first Collider2D on this object.")]
     [SerializeField] private Collider2D playerCollider;
+    [SerializeField] private Transform groundCheckBox;
 
     [Header("Platforms")]
     [Tooltip("The layer your one-way platforms are on.")]
     [SerializeField] private LayerMask platformLayers;
 
     [Header("Platform Detection")]
-    [Tooltip("How far below the feet we look for a platform.")]
+    [Tooltip("How far below the feet we look for a platform (The Height).")]
     [SerializeField] private float checkDistance = 0.1f;
-    [Tooltip("Width of the check compared to the player collider.")]
+    [Tooltip("Width of the checker")]
     [SerializeField, Range(0.1f, 1f)] private float widthRatio = 0.8f;
     [Tooltip("Dropping is not allowed while moving upward faster than this.")]
     [SerializeField] private float maxUpwardSpeed = 0.1f;
@@ -33,7 +30,7 @@ public class PlatformDrop : MonoBehaviour
     [SerializeField] private float maxDropTime = 0.6f;
 
     [Header("Debug")]
-    [SerializeField] private bool showDebugLogs = true;
+    [SerializeField] private bool showPlatformCheckGizmo = true;
 
     private Rigidbody2D rb;
     private Collider2D currentPlatform;
@@ -46,12 +43,12 @@ public class PlatformDrop : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         if (playerCollider == null) playerCollider = GetComponent<Collider2D>();
 
-        if (playerCollider == null)
-            Debug.LogError("PlatformTapDrop: no player collider found.", this);
-        if (platformLayers.value == 0)
-            Debug.LogWarning("PlatformTapDrop: platformLayers is empty, nothing can be dropped through.", this);
-        if (dropAction == null)
-            Debug.LogWarning("PlatformTapDrop: no Drop Action assigned. Drag the Drop action into the slot, or hook the Drop method through PlayerInput events.", this);
+        if (playerCollider == null) { Debug.LogError("PlatformTapDrop: no player collider found.", this); }
+            
+        if (platformLayers.value == 0) { Debug.LogWarning("PlatformTapDrop: platformLayers is empty, nothing can be dropped through.", this); }
+            
+        if (dropAction == null) { Debug.LogWarning("PlatformTapDrop: no Drop Action assigned. Drag the Drop action into the slot, or hook the Drop method through PlayerInput events.", this); }
+           
     }
 
     void OnEnable()
@@ -76,7 +73,7 @@ public class PlatformDrop : MonoBehaviour
         TryDrop();
     }
 
-    // Optional: only needed if you use PlayerInput Unity Events instead of the Drop Action slot above.
+    //only needed if using PlayerInput Unity Events instead of the Drop Action slot
     public void Drop(InputAction.CallbackContext context)
     {
         if (context.performed) TryDrop();
@@ -88,14 +85,14 @@ public class PlatformDrop : MonoBehaviour
 
         if (rb.linearVelocity.y > maxUpwardSpeed)
         {
-            Log("Drop pressed while moving upward, ignored.");
+            Debug.Log("Drop pressed while moving upward, ignored.");
             return;
         }
 
         Collider2D platform = FindPlatformUnderFeet();
         if (platform == null)
         {
-            Log("Drop pressed but no platform under the feet. Check Platform Layers and the platform's layer.");
+            Debug.Log("Drop pressed but no platform under the feet. Check Platform Layers and the platform's layer.");
             return;
         }
 
@@ -105,9 +102,15 @@ public class PlatformDrop : MonoBehaviour
     // A thin box just under the feet, slightly narrower than the player
     private Collider2D FindPlatformUnderFeet()
     {
+        if (groundCheckBox == null)
+        {
+            Debug.Log("FindPlatformUnderFeet: groundCheckBox is not assigned.");
+            return null;
+        }
+
         Bounds b = playerCollider.bounds;
         Vector2 size = new Vector2(b.size.x * widthRatio, checkDistance);
-        Vector2 center = new Vector2(b.center.x, b.min.y - checkDistance * 0.5f);
+        Vector2 center = groundCheckBox.position;
 
         return Physics2D.OverlapBox(center, size, 0f, platformLayers);
     }
@@ -142,9 +145,36 @@ public class PlatformDrop : MonoBehaviour
         isDropping = false;
     }
 
-    private void Log(string message)
+    void OnDrawGizmosSelected()
     {
-        if (showDebugLogs) Debug.Log("PlatformTapDrop: " + message, this);
+        if (!showPlatformCheckGizmo) return;
+        if (groundCheckBox == null) return;
+
+        Collider2D c;
+
+        if (playerCollider != null)
+        {
+            c = playerCollider;
+        }
+        else
+        {
+            c = GetComponent<Collider2D>();
+        }
+
+        if (c == null) return;
+
+        Bounds b = c.bounds;
+
+        Vector2 size = new Vector2(b.size.x * widthRatio, checkDistance);
+
+
+
+        Vector2 center = groundCheckBox.position;
+
+        bool found = Physics2D.OverlapBox(center,size, 0f, platformLayers) != null;
+
+        Gizmos.color = found ? Color.green : Color.red;
+        Gizmos.DrawWireCube(center, size);
     }
 
 }
