@@ -17,6 +17,21 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     private int currentHealth;
     private bool isInvulnerable;
     private bool isDead;
+    private bool bossImmuneHeld;
+    private float bossImmuneUntil;
+
+    public bool IsBossImmune => bossImmuneHeld || Time.time < bossImmuneUntil;
+
+    // GrappleSystem holds this on for the whole pull, then lets it run out
+    public void SetBossImmuneHeld(bool held)
+    {
+        bossImmuneHeld = held;
+    }
+
+    public void ExtendBossImmunity(float seconds)
+    {
+        bossImmuneUntil = Mathf.Max(bossImmuneUntil, Time.time + seconds);
+    }
     private WaitForSeconds invulnerabilityWait;
 
     public int CurrentHealth => currentHealth;
@@ -67,6 +82,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     private void OnBossCaughtPlayer()
     {
+        if (IsBossImmune) return;
         Kill();
     }
 

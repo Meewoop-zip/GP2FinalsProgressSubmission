@@ -24,11 +24,24 @@ public class BossChaser : MonoBehaviour
     public event Action ChaseStarted;
     public event Action CaughtPlayer;
 
+    private bool isStunned;
+    private Coroutine stunRoutine;
+    private WaitForSeconds stunWait;
+
+    public bool IsStunned => isStunned;
+
+    public event Action Stunned;
+    public event Action StunEnded;
+
     void Awake()
     {
         Rigidbody2D rb = GetComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Kinematic; // moved by code, not by physics
         GetComponent<Collider2D>().isTrigger = true; // touches the player without pushing them
+
+        rb.sleepMode = RigidbodySleepMode2D.NeverSleep; // keeps the touch check running while the boss is stunned
+
+        if (settings != null) stunWait = new WaitForSeconds(settings.StunDuration);
 
         if (settings == null) Debug.LogError("BossChaser: BossSettings is not assigned.", this);
         if (trail == null) Debug.LogError("BossChaser: PlayerTrail is not assigned.", this);
@@ -49,6 +62,8 @@ public class BossChaser : MonoBehaviour
         CurrentSpeed = settings.BaseSpeed;
         isChasing = true;
         isMoving = false;
+        isStunned = false; 
+        stunRoutine = null;
 
         trail.PointRecorded += OnPointRecorded;
         trail.StartRecording();
@@ -63,6 +78,8 @@ public class BossChaser : MonoBehaviour
         isChasing = false;
         isMoving = false;
         StopAllCoroutines();
+        isStunned = false; 
+        stunRoutine = null;
 
         if (trail != null) trail.PointRecorded -= OnPointRecorded;
     }
@@ -81,7 +98,7 @@ public class BossChaser : MonoBehaviour
 
     void Update()
     {
-        if (!isMoving) return;
+        if (!isMoving || isStunned) return;
 
         chaseTime += Time.deltaTime;
         CurrentSpeed = Mathf.Min(settings.BaseSpeed + settings.SpeedGainPerSecond * chaseTime, settings.MaxSpeed);
@@ -109,13 +126,33 @@ public class BossChaser : MonoBehaviour
         }
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    // Called by the Shatter-Catch. The boss stops chasing, and is harmless, for the stun duration.
+    public void Stun()
     {
-        if (!isChasing) return;
+        if (!isChasing || settings == null) return;
+
+        if (stunRoutine != null) StopCoroutine(stunRoutine);
+        stunRoutine = StartCoroutine(StunRoutine());
+    }
+
+    private IEnumerator StunRoutine()
+    {
+        isStunned = true;
+        Stunned?.Invoke();
+
+        yield return stunWait;
+
+        isStunned = false;
+        stunRoutine = null;
+        StunEnded?.Invoke();
+    }
+
+    void OnTriggerStay2D(Collider2D other)
+    {
+        if (!isChasing || isStunned) return;
 
         if (other.TryGetComponent(out PlayerMovement player))
         {
-            Debug.Log("BossChaser: caught the player."); // temporary, remove once health and death exist
             CaughtPlayer?.Invoke();
         }
     }

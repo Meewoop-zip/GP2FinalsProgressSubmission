@@ -28,6 +28,10 @@ public class PlayerMovement : MonoBehaviour
     [Header("Air Jump")]
     [SerializeField] private float airJumpForce = 10f;
     [SerializeField] private int maxAirJumps = 1;
+
+    [Tooltip("How slowly speed above Move Speed fades while airborne. Lets grapple slingshots keep their momentum.")]
+    [SerializeField] private float overspeedDeceleration = 6f;
+
     private int airJumpsRemaining;
     private bool hasUsedGroundJump;
     private bool wasGroundedLastFrame;
@@ -147,15 +151,25 @@ public class PlayerMovement : MonoBehaviour
         float targetX = input * moveSpeed;
         float rate = Mathf.Abs(input) > 0.1f ? acceleration : deceleration;
 
-        if (!ground.IsGrounded)
-            rate *= airControl;
+        if (!ground.IsGrounded) { rate *= airControl;}
+
+        float currentX = rb.linearVelocity.x;
+        bool overspeed = Mathf.Abs(currentX) > moveSpeed
+            && (Mathf.Abs(input) < 0.1f || Mathf.Sign(input) == Mathf.Sign(currentX));
+
+            
+        if (overspeed && !ground.IsGrounded)
+        {
+            targetX = Mathf.Sign(currentX) * moveSpeed;
+            rate = overspeedDeceleration;
+        }
 
         float newX = Mathf.MoveTowards(rb.linearVelocity.x, targetX, rate * Time.fixedDeltaTime);
 
         rb.linearVelocity = new Vector2(newX, rb.linearVelocity.y);
 
-        if (Mathf.Abs(input) > 0.1f)
-            UpdateFacingDirection(input);
+        if (Mathf.Abs(input) > 0.1f) { UpdateFacingDirection(input); }
+            
     }
 
     private void UpdateFacingDirection(float input)
@@ -197,6 +211,11 @@ public class PlayerMovement : MonoBehaviour
     }
 
     //Resets the jump variables and applies the jump force to the player. 
+
+    public void ResetAirJumps()
+    {
+        airJumpsRemaining = maxAirJumps;
+    }
     private void DoJump()
     {
         bool isAirJump = hasUsedGroundJump || coyoteCounter <= 0f && !ground.IsGrounded;

@@ -13,6 +13,10 @@ public class BossSettings : ScriptableObject
     [Tooltip("Seconds the boss waits before it starts moving (your head start).")]
     [SerializeField] private float startDelay = 2f;
 
+    [Tooltip("Seconds the boss stops chasing after a Shatter-Catch.")]
+    [SerializeField] private float stunDuration = 3f;
+
+    public float StunDuration => stunDuration;
     public float BaseSpeed => baseSpeed;
     public float SpeedGainPerSecond => speedGainPerSecond;
     public float MaxSpeed => maxSpeed;

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e665c878252cd44bbb16abeda7dcb6c, type: 3}
+  m_Name: GrappleSettings
+  m_EditorClassIdentifier: Assembly-CSharp::GrappleSettings
+  magnetRadius: 10
+  magnetAngle: 20
+  maxGrappleDistance: 10
+  pullSpeed: 13
+  contactDistance: 0.8
+  maxPullTime: 0.8
+  slingshotBoost: 0
+  upwardBias: 0.25
+  chainMultiplierStep: 0.25
+  maxChainMultiplier: 2
+  shatterThrowPause: 0.2
+  bossImmunityTail: 0.15
+  vaultWindow: 0.15
