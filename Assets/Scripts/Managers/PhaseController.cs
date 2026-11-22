@@ -48,8 +48,16 @@ public class PhaseController : MonoBehaviour
     public event Action HuntStarted;
     public event Action RunExtracted;
 
+    public static PhaseController Instance { get; private set; }
     void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+
         if (playerMovement == null) Debug.LogError("PhaseController: playerMovement is not assigned.", this);
         if (playerDash == null) Debug.LogError("PhaseController: playerDash is not assigned.", this);
         if (daggerThrower == null) Debug.LogError("PhaseController: daggerThrower is not assigned.", this);
@@ -61,6 +69,10 @@ public class PhaseController : MonoBehaviour
 
         cutsceneWait = new WaitForSeconds(cutsceneDuration);
         returnBlendWait = new WaitForSeconds(returnBlendTime);
+    }
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     void OnEnable()

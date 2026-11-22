@@ -39,8 +39,20 @@ TagManager:
   - 
   - 
   m_SortingLayers:
+  - name: BG
+    uniqueID: 3807800409
+    locked: 0
+  - name: DecorBack
+    uniqueID: 1384260575
+    locked: 0
+  - name: Terrain
+    uniqueID: 2166906983
+    locked: 0
   - name: Default
     uniqueID: 0
+    locked: 0
+  - name: Foreground
+    uniqueID: 2254197091
     locked: 0
   m_RenderingLayers:
   - Default

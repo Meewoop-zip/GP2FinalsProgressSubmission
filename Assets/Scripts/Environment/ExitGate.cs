@@ -10,6 +10,8 @@ public class ExitGate : MonoBehaviour
     {
         GetComponent<Collider2D>().isTrigger = true;
 
+        phaseController = PhaseController.Instance;
+
         if (phaseController == null)
             Debug.LogError("ExitGate: phaseController is not assigned.", this);
     }
