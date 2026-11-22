@@ -11,6 +11,17 @@ public class BossChaser : MonoBehaviour
     [SerializeField] private BossSettings settings;
     [SerializeField] private PlayerChaseTrail trail;
 
+    [Header("Attacks")]
+    [Tooltip("Body contact stays off this long after an attack ends, so the boss cannot kill you as it lands next to you.")]
+    [SerializeField] private float contactGraceAfterAttack = 0.5f;
+
+    private bool isAttacking;
+    private float contactGraceUntil;
+
+    public bool IsAttacking => isAttacking;
+
+    public event Action ChaseStopped;
+
     private readonly List<Vector2> path = new List<Vector2>();
 
     private bool isChasing;
@@ -62,8 +73,10 @@ public class BossChaser : MonoBehaviour
         CurrentSpeed = settings.BaseSpeed;
         isChasing = true;
         isMoving = false;
+        isAttacking = false;
         isStunned = false; 
         stunRoutine = null;
+
 
         trail.PointRecorded += OnPointRecorded;
         trail.StartRecording();
@@ -78,10 +91,12 @@ public class BossChaser : MonoBehaviour
         isChasing = false;
         isMoving = false;
         StopAllCoroutines();
+        isAttacking = false;
         isStunned = false; 
         stunRoutine = null;
 
         if (trail != null) trail.PointRecorded -= OnPointRecorded;
+        ChaseStopped?.Invoke();
     }
 
     // The player's head start
@@ -98,7 +113,7 @@ public class BossChaser : MonoBehaviour
 
     void Update()
     {
-        if (!isMoving || isStunned) return;
+        if (!isMoving || isStunned || isAttacking) return;
 
         chaseTime += Time.deltaTime;
         CurrentSpeed = Mathf.Min(settings.BaseSpeed + settings.SpeedGainPerSecond * chaseTime, settings.MaxSpeed);
@@ -129,10 +144,46 @@ public class BossChaser : MonoBehaviour
     // Called by the Shatter-Catch. The boss stops chasing, and is harmless, for the stun duration.
     public void Stun()
     {
-        if (!isChasing || settings == null) return;
+        if (!isChasing || isAttacking || settings == null) return;
 
         if (stunRoutine != null) StopCoroutine(stunRoutine);
         stunRoutine = StartCoroutine(StunRoutine());
+    }
+
+    // The BossAttacker calls these around every attack (and its recovery)
+    public void BeginAttack()
+    {
+        isAttacking = true;
+    }
+
+    public void EndAttack()
+    {
+        isAttacking = false;
+        contactGraceUntil = Time.time + contactGraceAfterAttack;
+        RejoinTrail();
+    }
+
+    // The boss is somewhere new after an attack. Rejoin the trail at the nearest breadcrumb
+    // and forget the older ones behind it.
+    private void RejoinTrail()
+    {
+        if (path.Count == 0) return;
+
+        Vector2 position = transform.position;
+        int nearest = 0;
+        float best = float.MaxValue;
+
+        for (int i = 0; i < path.Count; i++)
+        {
+            float distance = (path[i] - position).sqrMagnitude;
+            if (distance < best)
+            {
+                best = distance;
+                nearest = i;
+            }
+        }
+
+        if (nearest > 0) path.RemoveRange(0, nearest);
     }
 
     private IEnumerator StunRoutine()
@@ -149,7 +200,7 @@ public class BossChaser : MonoBehaviour
 
     void OnTriggerStay2D(Collider2D other)
     {
-        if (!isChasing || isStunned) return;
+        if (!isChasing || isStunned || isAttacking || Time.time < contactGraceUntil) return;
 
         if (other.TryGetComponent(out PlayerMovement player))
         {

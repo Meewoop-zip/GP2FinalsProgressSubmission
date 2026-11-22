@@ -298,12 +298,14 @@ GameObject:
   - component: {fileID: 564213240}
   - component: {fileID: 564213239}
   - component: {fileID: 564213247}
-  - component: {fileID: 564213248}
   - component: {fileID: 564213249}
   - component: {fileID: 564213252}
   - component: {fileID: 564213251}
   - component: {fileID: 564213250}
   - component: {fileID: 564213253}
+  - component: {fileID: 564213254}
+  - component: {fileID: 564213256}
+  - component: {fileID: 564213255}
   m_Layer: 8
   m_Name: 'PlayerPlaceholder '
   m_TagString: Untagged
@@ -549,20 +551,6 @@ MonoBehaviour:
   maxUpwardSpeed: 0.1
   maxDropTime: 0.6
   showPlatformCheckGizmo: 1
---- !u!114 &564213248
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 564213238}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7f24062affcd9e46a470d4983aa5fdf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerChaseTrail
-  recordInterval: 0.05
-  minDistance: 0.05
 --- !u!114 &564213249
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -579,7 +567,7 @@ MonoBehaviour:
   invulnerabilitySeconds: 1
   carryHealthBetweenDays: 1
   bosses:
-  - {fileID: 2024375231}
+  - {fileID: 0}
 --- !u!114 &564213250
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -641,6 +629,52 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b220f1596e09da4882cbe7b19d9278f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerRelicInteractor
+--- !u!114 &564213254
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 564213238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 938eb7bb9dcf76946b6fe2e6848565cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerChaseTrail
+  recordInterval: 0.05
+  minDistance: 0.05
+--- !u!114 &564213255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 564213238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 662fc430721938d4eb322993090d7498, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossAttacker
+  player: {fileID: 564213249}
+  firstAttackDelay: 4
+  minGap: 2
+  maxGap: 4
+  forcedAttack: {fileID: 0}
+--- !u!114 &564213256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 564213238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41f5b461eddeeae45b47eb6a9cbe202d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossChaser
+  settings: {fileID: 0}
+  trail: {fileID: 0}
+  contactGraceAfterAttack: 0.5
 --- !u!1 &656907641
 GameObject:
   m_ObjectHideFlags: 0
@@ -811,7 +845,7 @@ MonoBehaviour:
   playerMovement: {fileID: 564213240}
   playerDash: {fileID: 564213239}
   bosses:
-  - {fileID: 2024375231}
+  - {fileID: 0}
   restartDelay: 2
 --- !u!4 &796548334
 Transform:
@@ -2641,7 +2675,7 @@ MonoBehaviour:
   daggerThrower: {fileID: 564213251}
   grappleSystem: {fileID: 564213250}
   bosses:
-  - {fileID: 2024375231}
+  - {fileID: 0}
   daggersDuringPrep: 0
   bossCamera: {fileID: 2067524926}
   cutsceneDuration: 3
@@ -2900,7 +2934,7 @@ GameObject:
   - component: {fileID: 2024375234}
   - component: {fileID: 2024375233}
   - component: {fileID: 2024375232}
-  - component: {fileID: 2024375231}
+  - component: {fileID: 2024375236}
   m_Layer: 11
   m_Name: BossPlaceholder
   m_TagString: Untagged
@@ -2908,20 +2942,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2024375231
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2024375230}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ec022b2ceadd8414ca6d2c4288ce06a3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BossChaser
-  settings: {fileID: 11400000, guid: cfc1db756513811408b9a58707507999, type: 2}
-  trail: {fileID: 564213248}
 --- !u!50 &2024375232
 Rigidbody2D:
   serializedVersion: 5
@@ -3069,6 +3089,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2024375236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2024375230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41f5b461eddeeae45b47eb6a9cbe202d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossChaser
+  settings: {fileID: 11400000, guid: cfc1db756513811408b9a58707507999, type: 2}
+  trail: {fileID: 564213254}
+  contactGraceAfterAttack: 0.5
 --- !u!1 &2028437276
 GameObject:
   m_ObjectHideFlags: 0

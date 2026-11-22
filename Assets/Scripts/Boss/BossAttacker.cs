@@ -1,0 +1,172 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Picks the boss's attacks from a shuffled bag and runs them one at a time.
+// The attacks are the BossAttack components on this same object.
+[RequireComponent(typeof(BossChaser))]
+public class BossAttacker : MonoBehaviour
+{
+    [SerializeField] private PlayerHealth player;
+
+    [Header("Timing")]
+    [Tooltip("Seconds after the hunt starts before the first attack. Keep it above the boss's start delay.")]
+    [SerializeField] private float firstAttackDelay = 4f;
+    [SerializeField] private float minGap = 2f;
+    [SerializeField] private float maxGap = 4f;
+
+    [Header("Testing")]
+    [Tooltip("If set, the boss only ever uses this attack.")]
+    [SerializeField] private BossAttack forcedAttack;
+
+    private BossChaser boss;
+    private BossAttack[] attacks;
+    private readonly List<BossAttack> bag = new List<BossAttack>();
+    private BossAttack lastAttack;
+    private BossAttack currentAttack;
+    private WaitForSeconds firstDelayWait;
+
+    public bool IsAttacking { get; private set; }
+
+    // Observer pattern: audio, the animator and the Style system (Near-Miss) listen to these
+    public event Action<BossAttack> AttackStarted;
+    public event Action<BossAttack> AttackFinished;
+
+    void Awake()
+    {
+        boss = GetComponent<BossChaser>();
+        attacks = GetComponents<BossAttack>();
+        firstDelayWait = new WaitForSeconds(firstAttackDelay);
+
+        if (player == null)
+        {
+            Debug.LogError("BossAttacker: player is not assigned.", this);
+            return;
+        }
+
+        if (attacks.Length == 0)
+            Debug.LogWarning("BossAttacker: no BossAttack components on this object.", this);
+
+        foreach (BossAttack attack in attacks)
+        {
+            attack.Initialize(transform, player);
+        }
+    }
+
+    void OnEnable()
+    {
+        boss.ChaseStarted += OnChaseStarted;
+        boss.ChaseStopped += CancelAll;
+        if (player != null) player.Died += CancelAll;
+    }
+
+    void OnDisable()
+    {
+        boss.ChaseStarted -= OnChaseStarted;
+        boss.ChaseStopped -= CancelAll;
+        if (player != null) player.Died -= CancelAll;
+        CancelAll();
+    }
+
+    private void OnChaseStarted()
+    {
+        if (player == null || attacks.Length == 0) return;
+
+        StopAllCoroutines();
+        StartCoroutine(AttackLoop());
+    }
+
+    private IEnumerator AttackLoop()
+    {
+        yield return firstDelayWait;
+
+        while (boss.IsChasing)
+        {
+            // The gap is random, so this wait can't be cached
+            yield return new WaitForSeconds(UnityEngine.Random.Range(minGap, maxGap));
+
+            // A stunned boss does not attack
+            while (boss.IsChasing && boss.IsStunned) yield return null;
+            if (!boss.IsChasing) break;
+
+            BossAttack attack = DrawAttack();
+            if (attack == null) break;
+
+            yield return RunAttack(attack);
+        }
+    }
+
+    private IEnumerator RunAttack(BossAttack attack)
+    {
+        currentAttack = attack;
+        IsAttacking = true;
+        boss.BeginAttack();
+        AttackStarted?.Invoke(attack);
+
+        yield return attack.Perform();            // the attack's own timeline
+        yield return new WaitForSeconds(attack.RecoveryTime); // harmless recovery
+
+        FinishAttack();
+    }
+
+    private void FinishAttack()
+    {
+        if (!IsAttacking) return;
+
+        BossAttack finished = currentAttack;
+        IsAttacking = false;
+        currentAttack = null;
+
+        boss.EndAttack();
+        AttackFinished?.Invoke(finished);
+    }
+
+    // Stops everything and hides every cue. Used on death and when the chase stops.
+    public void CancelAll()
+    {
+        StopAllCoroutines();
+
+        if (currentAttack != null) currentAttack.Cancel();
+        FinishAttack();
+    }
+
+    // Shuffled bag: every attack is used once before any repeats
+    private BossAttack DrawAttack()
+    {
+        if (forcedAttack != null && forcedAttack.enabled) return forcedAttack;
+
+        if (bag.Count == 0) RefillBag();
+        if (bag.Count == 0) return null;
+
+        BossAttack next = bag[bag.Count - 1];
+        bag.RemoveAt(bag.Count - 1);
+        lastAttack = next;
+        return next;
+    }
+
+    private void RefillBag()
+    {
+        for (int i = 0; i < attacks.Length; i++)
+        {
+            if (attacks[i] != null && attacks[i].enabled) bag.Add(attacks[i]);
+        }
+
+        // Fisher-Yates shuffle
+        for (int i = bag.Count - 1; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+            BossAttack temp = bag[i];
+            bag[i] = bag[j];
+            bag[j] = temp;
+        }
+
+        // Never start a new bag with the attack that just ran
+        if (bag.Count > 1 && bag[bag.Count - 1] == lastAttack)
+        {
+            BossAttack temp = bag[bag.Count - 1];
+            bag[bag.Count - 1] = bag[0];
+            bag[0] = temp;
+        }
+    }
+}
