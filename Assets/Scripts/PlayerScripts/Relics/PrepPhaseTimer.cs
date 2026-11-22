@@ -32,6 +32,7 @@ public class PrepPhaseTimer : MonoBehaviour
     //calls again at the start of every run
     public void StartPrep()
     {
+        RelicInventory.Clear(); // a new run starts with no relics
         remaining = duration;
         TimeLeftAtEnd = 0f;
         LastEndReason = PrepEndReason.None;
@@ -53,6 +54,13 @@ public class PrepPhaseTimer : MonoBehaviour
         OnPrepEnded?.Invoke();
     }
 
+    // The scene is unloading (death or restart). Resetting here, not in Start, avoids a race with
+    // RelicVault.Awake, which draws from the bag before any Start runs.
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+        PuzzleBag.Reset();
+    }
     void Update()
     {
         if (!IsActive) return;

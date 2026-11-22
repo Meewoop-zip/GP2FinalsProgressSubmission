@@ -5,6 +5,7 @@ using UnityEngine;
 public enum GamePhase { Prep, Cutscene, Hunt, Extracted }
 
 // Runs the flow of one round: Prep, Cutscene, Hunt, Extracted.
+// The prep countdown belongs to PrepPhaseTimer. This script only reacts to it ending.
 public class PhaseController : MonoBehaviour
 {
     [Header("Player")]
@@ -18,8 +19,6 @@ public class PhaseController : MonoBehaviour
     [SerializeField] private BossChaser[] bosses;
 
     [Header("Prep")]
-    [Tooltip("Seconds to collect relics before the boss breaks free.")]
-    [SerializeField] private float prepDuration = 60f;
     [SerializeField] private bool daggersDuringPrep = false;
 
     [Header("Cutscene")]
@@ -35,19 +34,17 @@ public class PhaseController : MonoBehaviour
     [SerializeField] private bool restartAfterExtract = true;
 
     private GamePhase phase;
-    private float prepRemaining;
     private Rigidbody2D playerBody;
     private GameManager gameManager;
     private WaitForSeconds cutsceneWait;
     private WaitForSeconds returnBlendWait;
 
     public GamePhase CurrentPhase => phase;
-    public float PrepRemaining => prepRemaining;
+    public float PrepRemaining => PrepPhaseTimer.Instance != null ? PrepPhaseTimer.Instance.Remaining : 0f;
 
     // Observer pattern: the HUD, audio, boss and relics listen to these
     public event Action<GamePhase> PhaseChanged;
-    public event Action<float> PrepTimeChanged; // seconds remaining
-    public event Action BossAwakened;           // animator hook: the boss escapes its relic
+    public event Action BossAwakened; // animator hook: the boss escapes its relic
     public event Action HuntStarted;
     public event Action RunExtracted;
 
@@ -68,12 +65,16 @@ public class PhaseController : MonoBehaviour
 
     void OnEnable()
     {
+        PrepPhaseTimer.OnPrepEnded += OnPrepEnded; // static event: any end reason starts the cutscene
+
         gameManager = GameManager.Instance;
         if (gameManager != null) gameManager.RunEnded += OnRunEnded;
     }
 
     void OnDisable()
     {
+        PrepPhaseTimer.OnPrepEnded -= OnPrepEnded;
+
         if (gameManager != null) gameManager.RunEnded -= OnRunEnded;
     }
 
@@ -82,31 +83,29 @@ public class PhaseController : MonoBehaviour
         EnterPrep();
     }
 
-    void Update()
-    {
-        if (phase != GamePhase.Prep) return;
-
-        prepRemaining = Mathf.Max(0f, prepRemaining - Time.deltaTime);
-        PrepTimeChanged?.Invoke(prepRemaining);
-
-        if (prepRemaining <= 0f) BeginCutscene();
-    }
-
     private void EnterPrep()
     {
-        prepRemaining = prepDuration;
         if (bossCamera != null) bossCamera.SetActive(false);
 
         SetDaggerAbilities(daggersDuringPrep);
         SetPhase(GamePhase.Prep);
-        PrepTimeChanged?.Invoke(prepRemaining);
     }
 
-    // The boss relic calls this later to skip the countdown
+    // The boss relic and the test menu call this. It ends the shared timer, which starts the cutscene.
     [ContextMenu("Skip Prep")]
     public void SkipPrep()
     {
-        if (phase == GamePhase.Prep) BeginCutscene();
+        if (phase != GamePhase.Prep) return;
+
+        if (PrepPhaseTimer.Instance != null)
+            PrepPhaseTimer.Instance.EndPrep(PrepEndReason.BossRelic);
+        else
+            BeginCutscene(); // no timer in the scene: start directly
+    }
+
+    private void OnPrepEnded()
+    {
+        BeginCutscene();
     }
 
     private void BeginCutscene()

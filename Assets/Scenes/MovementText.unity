@@ -156,7 +156,6 @@ MonoBehaviour:
   - {fileID: 7717378576472934800, guid: 987d3b72a2683ed4f8aba62af071a1f6, type: 3}
   - {fileID: 318556608191301874, guid: 1b69d1bd4f654044dbd663da214fc9a1, type: 3}
   randomPuzzle: 1
-  fixedIndex: 0
   sprite: {fileID: 0}
   closedColor: {r: 0.35, g: 0.35, b: 0.35, a: 1}
 --- !u!61 &292289022
@@ -604,7 +603,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DaggerThrower
   throwAction: {fileID: 6400452780335650944, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
-  hoverThrowAction: {fileID: 6400452780335650944, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+  hoverThrowAction: {fileID: 6205846385942205318, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   settings: {fileID: 11400000, guid: 756c49f2c5b73bd469bf7189a26b35bc, type: 2}
   daggerPrefab: {fileID: 2711850497651894509, guid: 234b8447a3d45084abbba7a2a1a00fdb, type: 3}
   maxDaggers: 3
@@ -910,8 +909,8 @@ Transform:
   m_GameObject: {fileID: 931431485}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: -9.92, y: 4.5, z: 0}
-  m_LocalScale: {x: 19.008297, y: 0.7621257, z: 1}
+  m_LocalPosition: {x: -9.9528, y: 4.2785, z: 0}
+  m_LocalScale: {x: 19.451653, y: 0.6966239, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1469,7 +1468,6 @@ MonoBehaviour:
   - {fileID: 7717378576472934800, guid: 987d3b72a2683ed4f8aba62af071a1f6, type: 3}
   - {fileID: 318556608191301874, guid: 1b69d1bd4f654044dbd663da214fc9a1, type: 3}
   randomPuzzle: 1
-  fixedIndex: 0
   sprite: {fileID: 0}
   closedColor: {r: 0.35, g: 0.35, b: 0.35, a: 1}
 --- !u!61 &1189265050
@@ -2288,7 +2286,7 @@ Transform:
   m_GameObject: {fileID: 1737003380}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 23.1606, y: -4.7519, z: 0}
+  m_LocalPosition: {x: 23.1606, y: -5.1, z: 0}
   m_LocalScale: {x: 65.65578, y: 0.6991741, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2433,7 +2431,6 @@ MonoBehaviour:
   grappleSystem: {fileID: 564213250}
   bosses:
   - {fileID: 2024375231}
-  prepDuration: 60
   daggersDuringPrep: 0
   bossCamera: {fileID: 2067524926}
   cutsceneDuration: 3
@@ -2491,7 +2488,6 @@ MonoBehaviour:
   - {fileID: 7717378576472934800, guid: 987d3b72a2683ed4f8aba62af071a1f6, type: 3}
   - {fileID: 318556608191301874, guid: 1b69d1bd4f654044dbd663da214fc9a1, type: 3}
   randomPuzzle: 1
-  fixedIndex: 0
   sprite: {fileID: 0}
   closedColor: {r: 0.35, g: 0.35, b: 0.35, a: 1}
 --- !u!61 &1942290845

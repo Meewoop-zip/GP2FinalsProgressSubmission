@@ -24,9 +24,12 @@ public class PlayerRelicInteractor : MonoBehaviour
     //Called when a puzzle opens (false) and closes (true)
     public void SetInputEnabled(bool on)
     {
-        Debug.Log("Movement enabled: " + on + ", Movement locked: " + !on);
-        movement.SetMovementLocked(!on);
-        if (drop) drop.enabled = on;
+        // Once prep is over, the PhaseController owns the movement lock (cutscene, then hunt).
+        // A puzzle that closes late must not unlock the player in the middle of the cutscene.
+        bool phaseOwnsLock = on && !PrepPhaseTimer.IsPrepOpen;
+        if (!phaseOwnsLock) movement.SetMovementLocked(!on);
+
+        if (drop) drop.enabled = on; // always restored, so Platform Drop is never left off
         if (!on) rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
     }
 
