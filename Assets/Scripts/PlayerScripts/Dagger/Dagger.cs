@@ -174,19 +174,33 @@ public class Dagger : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (settings == null || isGrabbed) return;
+        if (settings == null) return;
 
         int layer = other.gameObject.layer;
+
+        // A grabbed flying dagger is still coasting to a stop: it can still hit a wall and become an anchor
+        if (isGrabbed)
+        {
+            if (grabbedWhileFlying && state == DaggerState.Hovering
+                && InMask(settings.EmbedLayers, layer) && !IsLeavingSurface(other))
+            {
+                Embed(other);
+            }
+            return;
+        }
 
         if (state == DaggerState.Flying)
         {
             if (InMask(settings.EmbedLayers, layer))
             {
-                if (!IsMovingAwayFrom(other)) Embed(other);
+                if (!IsLeavingSurface(other)) Embed(other);
             }
             else if (!isHoverThrow && InMask(settings.BounceLayers, layer))
             {
-                Crack(other); // a hover dagger ignores the boss completely
+                BossChaser hitBoss = other.GetComponentInParent<BossChaser>();
+                if (hitBoss != null && hitBoss.IsAttacking) return; // the boss is attacking: the dagger passes through
+
+                Crack(other);
             }
         }
         else if (state == DaggerState.Falling)
@@ -200,12 +214,34 @@ public class Dagger : MonoBehaviour
         }
     }
 
-    // True if the dagger overlaps this surface but is travelling out of it
-    // (for example, thrown from a wall the player is hugging).
-    private bool IsMovingAwayFrom(Collider2D other)
+    // True if the dagger was launched from right at this surface and is travelling away from it
+    // (for example, thrown from a wall the player is hugging). Uses the wall's bounds,
+    // so it does not depend on the overlap normal. Works for axis-aligned blocks.
+    private bool IsLeavingSurface(Collider2D other)
     {
-        ColliderDistance2D gap = col.Distance(other);
-        return gap.isValid && Vector2.Dot(direction, gap.normal) <= 0f;
+        Vector2 origin = startPosition;
+
+        // Thrown from far away: a normal hit
+        if (Vector2.Distance(other.ClosestPoint(origin), origin) > 1f) return false;
+
+        Bounds b = other.bounds;
+
+        // How far inside each face the origin is. The smallest value is the face it is closest to
+        // (negative = outside that face).
+        float left = origin.x - b.min.x;
+        float right = b.max.x - origin.x;
+        float bottom = origin.y - b.min.y;
+        float top = b.max.y - origin.y;
+
+        Vector2 normal = Vector2.left;
+        float smallest = left;
+
+        if (right < smallest) { smallest = right; normal = Vector2.right; }
+        if (bottom < smallest) { smallest = bottom; normal = Vector2.down; }
+        if (top < smallest) { smallest = top; normal = Vector2.up; }
+
+        // Moving out of that face (or along it) means the dagger is leaving the wall
+        return Vector2.Dot(direction, normal) >= -0.01f;
     }
 
     private void Hover()
@@ -280,6 +316,8 @@ public class Dagger : MonoBehaviour
     {
         StopAllCoroutines();
         state = DaggerState.Embedded;
+        grabbedWhileFlying = false; // it is an anchor now, so Release must not send it flying again
+        isDecelerating = false;
 
         rb.bodyType = RigidbodyType2D.Kinematic; // stays put (a falling dagger was Dynamic)
         rb.gravityScale = 0f;
@@ -292,8 +330,7 @@ public class Dagger : MonoBehaviour
         float depth = gap.isValid ? Mathf.Max(0f, -gap.distance) : 0f; // how far inside the surface we are
         anchorPoint = rb.position + outward * (depth + settings.AnchorSurfaceOffset);
 
-        if (settings.EmbeddedLifetime > 0f)
-            StartCoroutine(ExpireAfter(embeddedWait));
+        if (settings.EmbeddedLifetime > 0f && !isGrabbed) { StartCoroutine(ExpireAfter(embeddedWait)); }// a grabbed dagger restarts this in Release() 
 
         BecameEmbedded?.Invoke(this);
     }

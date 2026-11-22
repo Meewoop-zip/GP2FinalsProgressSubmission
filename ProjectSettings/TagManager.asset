@@ -42,8 +42,17 @@ TagManager:
   - name: BG
     uniqueID: 3807800409
     locked: 0
+  - name: RoomBG
+    uniqueID: 3365020671
+    locked: 0
   - name: DecorBack
     uniqueID: 1384260575
+    locked: 0
+  - name: SpikeHazard
+    uniqueID: 732744955
+    locked: 0
+  - name: Platforms
+    uniqueID: 126332931
     locked: 0
   - name: Terrain
     uniqueID: 2166906983

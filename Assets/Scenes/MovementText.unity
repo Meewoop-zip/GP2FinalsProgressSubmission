@@ -383,7 +383,7 @@ MonoBehaviour:
   targetCamera: {fileID: 1624110118}
   width: 2
   height: 60
-  insetFromLeftEdge: 0
+  insetFromLeftEdge: -20
   activeFromStart: 0
 --- !u!61 &532831227
 BoxCollider2D:
@@ -1289,7 +1289,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c57dfb6c0f74ac4aa313b4110447e89, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrepPhaseTimer
-  duration: 60
+  duration: 1
   timerText: {fileID: 656907642}
 --- !u!4 &946597386
 Transform:
@@ -3306,7 +3306,7 @@ MonoBehaviour:
   telegraphWidth: 3
   cueTime: 0.8
   dashSpeed: 28
-  overshoot: 3
+  overshoot: 5
   hitRadius: 3
 --- !u!114 &2024375239
 MonoBehaviour:
@@ -3322,21 +3322,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ThreeDashAttack
   recoveryTime: 0.5
   damage: 1
-  unlockDay: 2
+  unlockDay: 1
   telegraphPrefab: {fileID: 588266763705197663, guid: 88eeb611bec7f3e4b846fef69aee1d9a, type: 3}
   cueColor: {r: 1, g: 0.5, b: 0.1, a: 0.45}
-  telegraphWidth: 1
-  firstWindup: 0.7
-  secondWindup: 0.5
+  telegraphWidth: 2
+  firstWindup: 0.4
+  secondWindup: 0.4
   pauseBeforeSlash: 0
-  slashWindup: 0.4
+  slashWindup: 0.2
   dashSpeed: 24
   dashMaxDistance: 14
-  dashOvershoot: 1.5
+  dashOvershoot: 4
   dashHitRadius: 2
-  slashSpeed: 22
-  slashMaxDistance: 4
-  slashHitRadius: 1.8
+  slashSpeed: 30
+  slashMaxDistance: 20
+  slashHitRadius: 3
 --- !u!114 &2024375240
 MonoBehaviour:
   m_ObjectHideFlags: 0
