@@ -32,7 +32,6 @@ public class PrepPhaseTimer : MonoBehaviour
     //calls again at the start of every run
     public void StartPrep()
     {
-        RelicInventory.Clear(); // a new run starts with no relics
         remaining = duration;
         TimeLeftAtEnd = 0f;
         LastEndReason = PrepEndReason.None;

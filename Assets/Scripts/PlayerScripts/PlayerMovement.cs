@@ -45,7 +45,7 @@ public class PlayerMovement : MonoBehaviour
     private float coyoteCounter;
 
     // Read-only info for other components (PlayerDash uses these)
-    public float MoveSpeed => moveSpeed;
+    public float MoveSpeed => moveSpeed * PlayerStats.MoveSpeedMultiplier;
     public int FacingDirection { get; private set; } = 1;
 
     public bool IsMovementLocked => movementLocked;
@@ -146,18 +146,24 @@ public class PlayerMovement : MonoBehaviour
     {
         if (moveAction == null) return;
 
+        float speed = MoveSpeed;
         float input = moveAction.action.ReadValue<Vector2>().x;
 
-        float targetX = input * moveSpeed;
+        float targetX = input * speed;
         float rate = Mathf.Abs(input) > 0.1f ? acceleration : deceleration;
 
         if (!ground.IsGrounded) { rate *= airControl;}
 
         float currentX = rb.linearVelocity.x;
-        bool overspeed = Mathf.Abs(currentX) > moveSpeed
-            && (Mathf.Abs(input) < 0.1f || Mathf.Sign(input) == Mathf.Sign(currentX));
+        bool overspeed = Mathf.Abs(currentX) > speed && (Mathf.Abs(input) < 0.1f || Mathf.Sign(input) == Mathf.Sign(currentX));
 
-            
+        if (overspeed && !ground.IsGrounded)
+        {
+            targetX = Mathf.Sign(currentX) * speed;
+            rate = overspeedDeceleration;
+        }
+
+
         if (overspeed && !ground.IsGrounded)
         {
             targetX = Mathf.Sign(currentX) * moveSpeed;

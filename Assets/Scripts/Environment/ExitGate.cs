@@ -14,7 +14,7 @@ public class ExitGate : MonoBehaviour
             Debug.LogError("ExitGate: phaseController is not assigned.", this);
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    void OnTriggerStay2D(Collider2D other)
     {
         if (phaseController == null) return;
 

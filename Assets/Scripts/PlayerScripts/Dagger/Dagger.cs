@@ -34,6 +34,7 @@ public class Dagger : MonoBehaviour
 
     private WaitForSeconds hoverWait;
     private WaitForSeconds embeddedWait;
+    private float appliedLifetimeMultiplier = -1f;
     private WaitForSeconds crackedWait;
     private float hoverElapsed;
     private float spinStartAngle;
@@ -81,8 +82,7 @@ public class Dagger : MonoBehaviour
             return;
         }
 
-        hoverWait = new WaitForSeconds(settings.HoverTime);
-        embeddedWait = new WaitForSeconds(settings.EmbeddedLifetime);
+        RefreshLifetimeWaits();
         crackedWait = new WaitForSeconds(settings.CrackedMaxLifetime);
         fallWait = new WaitForSeconds(settings.HoverFallTimeout);
     }
@@ -107,7 +107,10 @@ public class Dagger : MonoBehaviour
 
         direction = aimDirection.normalized;
         startPosition = origin;
-        flightSpeed = speed;
+
+        flightSpeed = Mathf.Max(1f, speed + PlayerStats.DaggerSpeedBonus);
+        RefreshLifetimeWaits();
+
         travelDistance = distance;
         isHoverThrow = hoverThrow;
         isGrabbed = false;
@@ -128,6 +131,17 @@ public class Dagger : MonoBehaviour
         rb.linearVelocity = direction * flightSpeed;
 
         state = DaggerState.Flying;
+    }
+
+    // "Daggers expire faster" scales the hover and embedded waits. Rebuilt only when the value changes.
+    private void RefreshLifetimeWaits()
+    {
+        float multiplier = PlayerStats.DaggerLifetimeMultiplier;
+        if (Mathf.Approximately(multiplier, appliedLifetimeMultiplier)) return;
+
+        appliedLifetimeMultiplier = multiplier;
+        hoverWait = new WaitForSeconds(settings.HoverTime * multiplier);
+        embeddedWait = new WaitForSeconds(settings.EmbeddedLifetime * multiplier);
     }
 
     void FixedUpdate()

@@ -158,6 +158,13 @@ public class PhaseController : MonoBehaviour
     {
         if (phase != GamePhase.Hunt) return;
 
+        // The gate stays locked until the day's minimum is earned (waived at dawn)
+        if (ScoreManager.Instance != null && !ScoreManager.Instance.CanExtract)
+        {
+            Debug.Log($"Gate locked: need {ScoreManager.Instance.MinimumToLeave}, have {ScoreManager.Instance.DayScore}"); // temporary, the HUD will show this
+            return;
+        }
+
         if (bosses != null)
         {
             foreach (BossChaser boss in bosses)
@@ -167,12 +174,12 @@ public class PhaseController : MonoBehaviour
         }
 
         if (daggerThrower != null) daggerThrower.RestoreShatteredDaggers();
+        if (ScoreManager.Instance != null) ScoreManager.Instance.Extract(); // takes the toll, banks the rest, next day
 
         SetPhase(GamePhase.Extracted);
         RunExtracted?.Invoke();
 
         // Temporary: the NPC intermission and score screen will replace this
-        Debug.Log("Run extracted!");
         if (restartAfterExtract && GameManager.Instance != null) GameManager.Instance.RestartRun();
     }
 

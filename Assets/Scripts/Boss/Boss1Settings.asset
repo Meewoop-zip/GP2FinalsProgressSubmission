@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5eda694980ea14e4a88a280ada7a00eb, type: 3}
   m_Name: Boss1Settings
   m_EditorClassIdentifier: Assembly-CSharp::BossSettings
-  baseSpeed: 3
+  baseSpeed: 6.5
   speedGainPerSecond: 0.15
-  maxSpeed: 12
+  maxSpeed: 11
   startDelay: 0.5
   stunDuration: 3

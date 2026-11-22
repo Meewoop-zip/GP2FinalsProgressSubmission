@@ -9,10 +9,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d66c822943b51b34c8edb9d27de7f293, type: 3}
-  m_Name: RelicOne
-  m_EditorClassIdentifier: Assembly-CSharp::RelicData
-  relicName: RelicOne
+  m_Script: {fileID: 11500000, guid: 89f2b69c001e30b479fa0d2d0790afa9, type: 3}
+  m_Name: Rusting Blades
+  m_EditorClassIdentifier: Assembly-CSharp::RelicEffect
+  displayName: Rusting Blades
+  family: 2
   isDebuff: 1
-  scoreMultiplier: 2
-  puzzleDifficulty: 1
+  stat: 9
+  value: -0.5
+  scoreBonus: 0.5
+  description: Reduce Dagger Lifetime

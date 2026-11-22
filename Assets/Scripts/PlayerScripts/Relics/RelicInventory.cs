@@ -1,14 +1,63 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+// The effects the player holds. Static, so they survive the scene reload between days.
+// Death clears them (ScoreManager calls Clear).
 public static class RelicInventory
 {
-    public static List<RelicData> Collected = new List<RelicData>();
+    private static readonly List<RelicEffect> held = new List<RelicEffect>();
 
-    public static void Add(RelicData r)
+    public static IReadOnlyList<RelicEffect> Held => held;
+
+    // 1 + the bonus of every debuff held
+    public static float ScoreMultiplier
     {
-        Collected.Add(r);
-        Debug.Log($"Relic collected: {r.relicName} (Total Relics: {Collected.Count})");
+        get
+        {
+            float multiplier = 1f;
+            for (int i = 0; i < held.Count; i++)
+            {
+                if (held[i].IsDebuff) multiplier += held[i].ScoreBonus;
+            }
+            return multiplier;
+        }
     }
-    public static void Clear() {Collected.Clear();} //calls at the start of each run
+
+    // Observer pattern: PlayerStats and the HUD listen to these
+    public static event Action Changed;
+    public static event Action<RelicEffect, RelicEffect> RelicClaimed; // buff, debuff (for the reveal popup)
+
+    public static void AddRelic(RelicEffect buff, RelicEffect debuff)
+    {
+        if (buff != null) held.Add(buff);
+        if (debuff != null) held.Add(debuff);
+
+        Debug.Log($"Relic claimed: +{(buff != null ? buff.DisplayName : "none")} / -{(debuff != null ? debuff.DisplayName : "none")} (held: {held.Count})"); // temporary
+        Changed?.Invoke();
+        RelicClaimed?.Invoke(buff, debuff);
+    }
+
+    // Single-use effects: returns the total heal and removes those effects
+    public static int ConsumeHealOnExtraction()
+    {
+        int total = 0;
+
+        for (int i = held.Count - 1; i >= 0; i--)
+        {
+            if (held[i].Stat != StatType.HealOnExtraction) continue;
+
+            total += Mathf.RoundToInt(held[i].Value);
+            held.RemoveAt(i);
+        }
+
+        if (total > 0) Changed?.Invoke();
+        return total;
+    }
+
+    public static void Clear()
+    {
+        held.Clear();
+        Changed?.Invoke();
+    }
 }

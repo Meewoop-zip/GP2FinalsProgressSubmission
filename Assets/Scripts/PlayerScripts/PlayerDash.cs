@@ -32,13 +32,18 @@ public class PlayerDash : MonoBehaviour
     public bool IsDashing => isDashing;
     public bool IsReady => !isDashing && cooldownTimer <= 0f;
 
+    private float EffectiveCooldown => dashCooldown * PlayerStats.DashCooldownMultiplier;
+
     // For a future HUD cooldown bar: 1 = just used, 0 = ready
     public float CooldownNormalized
     {
         get
         {
             if (isDashing) return 1f;
-            return dashCooldown > 0f ? cooldownTimer / dashCooldown : 0f;
+            {
+                return EffectiveCooldown > 0f ? cooldownTimer / EffectiveCooldown : 0f;
+            }
+            
         }
     }
 
@@ -141,6 +146,6 @@ public class PlayerDash : MonoBehaviour
         movement.SetMovementLocked(false);
         if (dashTrail != null) dashTrail.emitting = false;
 
-        cooldownTimer = dashCooldown;
+        cooldownTimer = EffectiveCooldown;
     }
 }

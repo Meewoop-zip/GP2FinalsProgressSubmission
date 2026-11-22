@@ -28,6 +28,10 @@ public class DaggerThrower : MonoBehaviour
     [SerializeField] private DaggerSettings settings;
     [SerializeField] private Dagger daggerPrefab;
     [SerializeField] private int maxDaggers = 3;
+
+    [Tooltip("Daggers created at start. The most a relic can ever give you (base + bonus).")]
+    [SerializeField] private int poolSize = 6;
+
     [Tooltip("Where daggers spawn. Leave empty to use the player's center.")]
     [SerializeField] private Transform throwOrigin;
 
@@ -39,13 +43,18 @@ public class DaggerThrower : MonoBehaviour
     private readonly List<Dagger> active = new List<Dagger>();
     private readonly List<CooldownEntry> cooling = new List<CooldownEntry>();
     private readonly List<Dagger> shattered = new List<Dagger>();
+    private readonly List<Dagger> reserve = new List<Dagger>(); // daggers a relic has taken out of play
+    private int totalPool;
+
 
     private AimPointer aim;
 
     public int AvailableDaggers => ready.Count;
-    public int MaxDaggers => maxDaggers;
+
+    private int TargetTotal => Mathf.Clamp(maxDaggers + PlayerStats.MaxDaggerBonus, 1, Mathf.Max(1, totalPool));
+    public int MaxDaggers => TargetTotal;
     public int ShatteredCount => shattered.Count;
-    public int Capacity => maxDaggers - shattered.Count; // max minus permanently lost
+    public int Capacity => TargetTotal - shattered.Count; // max minus permanently lost
     public IReadOnlyList<Dagger> ActiveDaggers => active; // read-only view: others can look, not change
 
     // Observer pattern: the ammo HUD, audio and the Style system listen to these
@@ -86,6 +95,9 @@ public class DaggerThrower : MonoBehaviour
             hoverThrowAction.action.Enable();
             hoverThrowAction.action.performed += OnHoverThrowPerformed;
         }
+
+        PlayerStats.StatsChanged += OnStatsChanged;
+        RefreshCapacity(); // picks up relics claimed while this component was switched off in prep
     }
 
     void OnDisable()
@@ -101,6 +113,8 @@ public class DaggerThrower : MonoBehaviour
             hoverThrowAction.action.performed -= OnHoverThrowPerformed;
             hoverThrowAction.action.Disable();
         }
+
+        PlayerStats.StatsChanged -= OnStatsChanged;
     }
 
     void Start()
@@ -132,14 +146,18 @@ public class DaggerThrower : MonoBehaviour
     private void BuildPool()
     {
         Transform poolRoot = new GameObject("DaggerPool").transform; // not a child of the player
+        totalPool = Mathf.Max(poolSize, maxDaggers);
+        int inPlay = TargetTotal;
 
-        for (int i = 0; i < maxDaggers; i++)
+        for (int i = 0; i < totalPool; i++)
         {
             Dagger dagger = Instantiate(daggerPrefab, poolRoot);
             dagger.Initialize(settings);
             dagger.Retired += OnDaggerRetired;
             dagger.gameObject.SetActive(false);
-            ready.Add(dagger);
+
+            if (i < inPlay) ready.Add(dagger);
+            else reserve.Add(dagger); // waits for a relic that adds daggers
         }
     }
 
@@ -203,7 +221,7 @@ public class DaggerThrower : MonoBehaviour
                 break;
         }
 
-        NotifyAmmoChanged();
+        RefreshCapacity();
     }
 
     private void RefillCooldowns()
@@ -229,6 +247,46 @@ public class DaggerThrower : MonoBehaviour
         NotifyAmmoChanged();
     }
 
+    private void OnStatsChanged()
+    {
+        RefreshCapacity();
+    }
+
+    // Moves daggers between play and reserve to match the relics. Daggers in the air are trimmed when they come back.
+    private void RefreshCapacity()
+    {
+        int target = TargetTotal;
+        int owned = ready.Count + active.Count + cooling.Count + shattered.Count;
+
+        while (owned < target && reserve.Count > 0)
+        {
+            ready.Add(reserve[reserve.Count - 1]);
+            reserve.RemoveAt(reserve.Count - 1);
+            owned++;
+        }
+
+        while (owned > target)
+        {
+            if (ready.Count > 0)
+            {
+                reserve.Add(ready[ready.Count - 1]);
+                ready.RemoveAt(ready.Count - 1);
+            }
+            else if (cooling.Count > 0)
+            {
+                reserve.Add(cooling[cooling.Count - 1].Dagger);
+                cooling.RemoveAt(cooling.Count - 1);
+            }
+            else
+            {
+                break; // the rest are in the air
+            }
+
+            owned--;
+        }
+
+        NotifyAmmoChanged();
+    }
     private void NotifyAmmoChanged()
     {
         Debug.Log($"Daggers: {ready.Count}/{Capacity} (shattered: {shattered.Count})"); // temporary, remove once the HUD exists

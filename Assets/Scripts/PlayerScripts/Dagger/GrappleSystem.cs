@@ -141,7 +141,7 @@ public class GrappleSystem : MonoBehaviour
 
             Vector2 point = candidate.GrapplePoint;
             Vector2 toDagger = point - playerPosition;
-            if (toDagger.magnitude > settings.MaxGrappleDistance) continue;
+            if (toDagger.magnitude > settings.MaxGrappleDistance * PlayerStats.GrappleReachMultiplier) continue;
 
             float cursorDistance = Vector2.Distance(point, cursor);
             bool nearCursor = cursorDistance <= settings.MagnetRadius;
@@ -217,7 +217,7 @@ public class GrappleSystem : MonoBehaviour
         }
 
         lastPullDirection = toTarget.normalized;
-        rb.linearVelocity = lastPullDirection * settings.PullSpeed;
+        rb.linearVelocity = lastPullDirection * settings.PullSpeed * PlayerStats.GrappleSpeedMultiplier;
     }
 
     private void CompleteGrapple()
