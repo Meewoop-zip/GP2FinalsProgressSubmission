@@ -9,6 +9,15 @@ public abstract class BossAttack : MonoBehaviour
     [SerializeField] private float recoveryTime = 1.5f;
     [SerializeField] private int damage = 1;
 
+    [Header("Progression")]
+    [Tooltip("This attack joins the boss's attack bag from this day onward.")]
+    [SerializeField, Min(1)] private int unlockDay = 1;
+
+    // The dawn finisher overrides this so it never appears in the shuffled bag
+    public virtual bool InBag => true;
+
+    public bool IsUnlocked => ScoreManager.Instance == null || ScoreManager.Instance.CurrentDay >= unlockDay;
+
     protected Transform boss;
     protected PlayerHealth player;
     protected IDamageable playerTarget;

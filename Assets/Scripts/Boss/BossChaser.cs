@@ -18,6 +18,7 @@ public class BossChaser : MonoBehaviour
     private bool isAttacking;
     private float contactGraceUntil;
 
+
     public bool IsAttacking => isAttacking;
 
     public event Action ChaseStopped;
@@ -30,6 +31,8 @@ public class BossChaser : MonoBehaviour
 
     public bool IsChasing => isChasing;
     public float CurrentSpeed { get; private set; }
+    // Set by BossScaler. 1 = normal speed. Applied on top of the BossSettings speed curve.
+    public float SpeedMultiplier { get; set; } = 1f;
 
     // Observer pattern: health/death, audio, and UI can listen to these later
     public event Action ChaseStarted;
@@ -116,7 +119,7 @@ public class BossChaser : MonoBehaviour
         if (!isMoving || isStunned || isAttacking) return;
 
         chaseTime += Time.deltaTime;
-        CurrentSpeed = Mathf.Min(settings.BaseSpeed + settings.SpeedGainPerSecond * chaseTime, settings.MaxSpeed);
+        CurrentSpeed = Mathf.Min(settings.BaseSpeed + settings.SpeedGainPerSecond * chaseTime, settings.MaxSpeed) * SpeedMultiplier;
 
         float step = CurrentSpeed * Time.deltaTime;
 

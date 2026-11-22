@@ -16,6 +16,10 @@ public class BossAttacker : MonoBehaviour
     [SerializeField] private float minGap = 2f;
     [SerializeField] private float maxGap = 4f;
 
+    [Header("Dawn")]
+    [Tooltip("The unavoidable attack that runs when the dawn timer expires. Optional.")]
+    [SerializeField] private BossAttack finisher;
+
     [Header("Testing")]
     [Tooltip("If set, the boss only ever uses this attack.")]
     [SerializeField] private BossAttack forcedAttack;
@@ -26,8 +30,13 @@ public class BossAttacker : MonoBehaviour
     private BossAttack lastAttack;
     private BossAttack currentAttack;
     private WaitForSeconds firstDelayWait;
+    private DayClock clock;
+    private bool finisherStarted;
 
     public bool IsAttacking { get; private set; }
+
+    // Set by BossScaler. 1 = normal gaps, lower = attacks come more often.
+    public float GapMultiplier { get; set; } = 1f;
 
     // Observer pattern: audio, the animator and the Style system (Near-Miss) listen to these
     public event Action<BossAttack> AttackStarted;
@@ -61,11 +70,19 @@ public class BossAttacker : MonoBehaviour
         if (player != null) player.Died += CancelAll;
     }
 
+    void Start()
+    {
+        // Subscribed here because DayClock.Instance is set in its own Awake
+        clock = DayClock.Instance;
+        if (clock != null) clock.DawnExpired += OnDawnExpired;
+    }
+
     void OnDisable()
     {
         boss.ChaseStarted -= OnChaseStarted;
         boss.ChaseStopped -= CancelAll;
         if (player != null) player.Died -= CancelAll;
+        if (clock != null) clock.DawnExpired -= OnDawnExpired;
         CancelAll();
     }
 
@@ -73,6 +90,7 @@ public class BossAttacker : MonoBehaviour
     {
         if (player == null || attacks.Length == 0) return;
 
+        finisherStarted = false;
         StopAllCoroutines();
         StartCoroutine(AttackLoop());
     }
@@ -83,8 +101,9 @@ public class BossAttacker : MonoBehaviour
 
         while (boss.IsChasing)
         {
-            // The gap is random, so this wait can't be cached
-            yield return new WaitForSeconds(UnityEngine.Random.Range(minGap, maxGap));
+            // The gap is random and scaled by rage and day, so this wait can't be cached
+            float gap = UnityEngine.Random.Range(minGap, maxGap) * GapMultiplier;
+            yield return new WaitForSeconds(gap);
 
             // A stunned boss does not attack
             while (boss.IsChasing && boss.IsStunned) yield return null;
@@ -104,8 +123,8 @@ public class BossAttacker : MonoBehaviour
         boss.BeginAttack();
         AttackStarted?.Invoke(attack);
 
-        yield return attack.Perform();            // the attack's own timeline
-        yield return new WaitForSeconds(attack.RecoveryTime); // harmless recovery
+        yield return attack.Perform();                         // the attack's own timeline
+        yield return new WaitForSeconds(attack.RecoveryTime);  // harmless recovery
 
         FinishAttack();
     }
@@ -131,7 +150,33 @@ public class BossAttacker : MonoBehaviour
         FinishAttack();
     }
 
-    // Shuffled bag: every attack is used once before any repeats
+    // The dawn timer ran out: drop whatever the boss is doing and run the unavoidable attack
+    [ContextMenu("Test Finisher")]
+    private void OnDawnExpired()
+    {
+        if (finisher == null || finisherStarted || !boss.IsChasing) return;
+        finisherStarted = true;
+
+        StopAllCoroutines();
+        if (currentAttack != null) currentAttack.Cancel();
+        FinishAttack();
+
+        StartCoroutine(RunFinisher());
+    }
+
+    private IEnumerator RunFinisher()
+    {
+        currentAttack = finisher;
+        IsAttacking = true;
+        boss.BeginAttack(); // chase paused, body contact off
+        AttackStarted?.Invoke(finisher);
+
+        yield return finisher.Perform();
+
+        FinishAttack();
+    }
+
+    // Shuffled bag: every unlocked attack is used once before any repeats
     private BossAttack DrawAttack()
     {
         if (forcedAttack != null && forcedAttack.enabled) return forcedAttack;
@@ -149,8 +194,12 @@ public class BossAttacker : MonoBehaviour
     {
         for (int i = 0; i < attacks.Length; i++)
         {
-            if (attacks[i] != null && attacks[i].enabled) bag.Add(attacks[i]);
+            BossAttack a = attacks[i];
+            if (a != null && a.enabled && a.InBag && a.IsUnlocked) bag.Add(a);
         }
+
+        if (bag.Count == 0)
+            Debug.LogWarning("BossAttacker: no attack is unlocked for this day.", this);
 
         // Fisher-Yates shuffle
         for (int i = bag.Count - 1; i > 0; i--)

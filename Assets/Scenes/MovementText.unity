@@ -304,8 +304,6 @@ GameObject:
   - component: {fileID: 564213250}
   - component: {fileID: 564213253}
   - component: {fileID: 564213254}
-  - component: {fileID: 564213256}
-  - component: {fileID: 564213255}
   m_Layer: 8
   m_Name: 'PlayerPlaceholder '
   m_TagString: Untagged
@@ -643,38 +641,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerChaseTrail
   recordInterval: 0.05
   minDistance: 0.05
---- !u!114 &564213255
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 564213238}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 662fc430721938d4eb322993090d7498, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BossAttacker
-  player: {fileID: 564213249}
-  firstAttackDelay: 4
-  minGap: 2
-  maxGap: 4
-  forcedAttack: {fileID: 0}
---- !u!114 &564213256
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 564213238}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41f5b461eddeeae45b47eb6a9cbe202d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BossChaser
-  settings: {fileID: 0}
-  trail: {fileID: 0}
-  contactGraceAfterAttack: 0.5
 --- !u!1 &656907641
 GameObject:
   m_ObjectHideFlags: 0
@@ -2675,7 +2641,7 @@ MonoBehaviour:
   daggerThrower: {fileID: 564213251}
   grappleSystem: {fileID: 564213250}
   bosses:
-  - {fileID: 0}
+  - {fileID: 2024375236}
   daggersDuringPrep: 0
   bossCamera: {fileID: 2067524926}
   cutsceneDuration: 3
@@ -2935,6 +2901,10 @@ GameObject:
   - component: {fileID: 2024375233}
   - component: {fileID: 2024375232}
   - component: {fileID: 2024375236}
+  - component: {fileID: 2024375240}
+  - component: {fileID: 2024375239}
+  - component: {fileID: 2024375238}
+  - component: {fileID: 2024375237}
   m_Layer: 11
   m_Name: BossPlaceholder
   m_TagString: Untagged
@@ -3103,7 +3073,109 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossChaser
   settings: {fileID: 11400000, guid: cfc1db756513811408b9a58707507999, type: 2}
   trail: {fileID: 564213254}
-  contactGraceAfterAttack: 0.5
+  contactGraceAfterAttack: 0.1
+--- !u!114 &2024375237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2024375230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44d45635f262c544ab0d9693dd98a4b2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RingAttack
+  recoveryTime: 1.5
+  damage: 1
+  bands:
+  - innerRadius: 1.5
+    outerRadius: 4.9
+  - innerRadius: 5.1
+    outerRadius: 7.4
+  - innerRadius: 7.6
+    outerRadius: 17
+  minGap: 1.5
+  minBandWidth: 0.5
+  telegraphPrefab: {fileID: 588266763705197663, guid: 88eeb611bec7f3e4b846fef69aee1d9a, type: 3}
+  dashInCueTime: 0.6
+  dashInSpeed: 26
+  telegraphWidth: 1
+  windupTime: 1
+  a3ToA2: 0.6
+  a2ToClear: 0.6
+  lastWindupDelay: 0.35
+  finalBlastTime: 0.4
+  indicatorPrefab: {fileID: 547657053372248588, guid: 6b8e9be3f6ac9df499c9f758cfcd4191, type: 3}
+  windupColor: {r: 1, g: 0.9, b: 0.2, a: 0.3}
+  lastWindupColor: {r: 1, g: 0.55, b: 0.1, a: 0.5}
+  dangerColor: {r: 1, g: 0.1, b: 0.1, a: 0.6}
+--- !u!114 &2024375238
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2024375230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94b3b1f0e2b4b8a41932b89c0198f8e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LungeAttack
+  recoveryTime: 0.5
+  damage: 1
+  telegraphPrefab: {fileID: 588266763705197663, guid: 88eeb611bec7f3e4b846fef69aee1d9a, type: 3}
+  cueColor: {r: 1, g: 0.2, b: 0.2, a: 0.45}
+  telegraphWidth: 3
+  cueTime: 0.8
+  dashSpeed: 28
+  overshoot: 3
+  hitRadius: 3
+--- !u!114 &2024375239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2024375230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c92762dd0abe4a7449ae2ae517d354a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThreeDashAttack
+  recoveryTime: 0.5
+  damage: 1
+  telegraphPrefab: {fileID: 588266763705197663, guid: 88eeb611bec7f3e4b846fef69aee1d9a, type: 3}
+  cueColor: {r: 1, g: 0.5, b: 0.1, a: 0.45}
+  telegraphWidth: 1
+  firstWindup: 0.7
+  secondWindup: 0.5
+  pauseBeforeSlash: 0
+  slashWindup: 0.4
+  dashSpeed: 24
+  dashMaxDistance: 14
+  dashOvershoot: 1.5
+  dashHitRadius: 2
+  slashSpeed: 22
+  slashMaxDistance: 4
+  slashHitRadius: 1.8
+--- !u!114 &2024375240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2024375230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 662fc430721938d4eb322993090d7498, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossAttacker
+  player: {fileID: 564213249}
+  firstAttackDelay: 4
+  minGap: 2
+  maxGap: 4
+  forcedAttack: {fileID: 2024375238}
 --- !u!1 &2028437276
 GameObject:
   m_ObjectHideFlags: 0
