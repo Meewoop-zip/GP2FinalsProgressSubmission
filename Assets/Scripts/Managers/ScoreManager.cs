@@ -76,8 +76,8 @@ public class ScoreManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    [ContextMenu("Add 50 Score")]
-    public void AddTestScore() => AddScore(50);
+    [ContextMenu("Add 1000 Score")]
+    public void AddTestScore() => AddScore(1000);
 
     // The velocity and style scoring will call this. Debuffs raise the multiplier.
     public void AddScore(int amount)

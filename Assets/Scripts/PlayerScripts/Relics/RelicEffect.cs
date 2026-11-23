@@ -36,5 +36,10 @@ public class RelicEffect : ScriptableObject
     public StatType Stat => stat;
     public float Value => value;
     public float ScoreBonus => scoreBonus;
+
+    [Tooltip("Price at the NPC to remove this debuff (banked score).")]
+    [SerializeField, Min(0)] private int cleanseCost = 50;
+
+    public int CleanseCost => cleanseCost;
     public string Description => description;
 }

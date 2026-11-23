@@ -60,4 +60,13 @@ public static class RelicInventory
         held.Clear();
         Changed?.Invoke();
     }
+
+    // The NPC removes one held effect (only the first matching copy)
+    public static bool Remove(RelicEffect effect)
+    {
+        if (effect == null || !held.Remove(effect)) return false;
+
+        Changed?.Invoke(); // PlayerStats recalculates
+        return true;
+    }
 }

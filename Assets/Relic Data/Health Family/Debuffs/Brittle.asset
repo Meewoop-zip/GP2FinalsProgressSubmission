@@ -19,3 +19,4 @@ MonoBehaviour:
   value: 1
   scoreBonus: 0.5
   description: + Hazard Damage
+  cleanseCost: 80

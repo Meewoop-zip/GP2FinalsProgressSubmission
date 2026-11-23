@@ -33,6 +33,11 @@ public class PhaseController : MonoBehaviour
     [Tooltip("Placeholder: reloads the scene after extracting, until the NPC intermission exists.")]
     [SerializeField] private bool restartAfterExtract = true;
 
+    [Tooltip("Plays the walk-through, blackout and NPC panel. If empty, the scene just reloads.")]
+    [SerializeField] private ExtractionCutscene extractionCutscene;
+
+    public event Action ExtractionDenied; // the HUD can show "gate locked"
+
     private GamePhase phase;
     private Rigidbody2D playerBody;
     private GameManager gameManager;
@@ -166,14 +171,15 @@ public class PhaseController : MonoBehaviour
     }
 
     // The ExitGate calls this
-    public void CompleteRun()
+    // The ExitGate calls this when the player presses E
+    public void TryExtract(Transform gate)
     {
         if (phase != GamePhase.Hunt) return;
 
         // The gate stays locked until the day's minimum is earned (waived at dawn)
         if (ScoreManager.Instance != null && !ScoreManager.Instance.CanExtract)
         {
-            Debug.Log($"Gate locked: need {ScoreManager.Instance.MinimumToLeave}, have {ScoreManager.Instance.DayScore}"); // temporary, the HUD will show this
+            ExtractionDenied?.Invoke();
             return;
         }
 
@@ -181,18 +187,25 @@ public class PhaseController : MonoBehaviour
         {
             foreach (BossChaser boss in bosses)
             {
-                if (boss != null) boss.StopChase();
+                if (boss != null) boss.StopChase(); // also cancels any attack or dawn finisher
             }
         }
 
         if (daggerThrower != null) daggerThrower.RestoreShatteredDaggers();
-        if (ScoreManager.Instance != null) ScoreManager.Instance.Extract(); // takes the toll, banks the rest, next day
+
+        // Abilities off FIRST (switching the grapple off unlocks movement), then cancel the dash, then lock
+        SetDaggerAbilities(false);
+        if (playerDash != null) playerDash.CancelDash();
+        if (playerMovement != null) playerMovement.SetMovementLocked(true);
+        if (playerBody != null) playerBody.linearVelocity = Vector2.zero;
+
+        if (ScoreManager.Instance != null) ScoreManager.Instance.Extract(); // toll, bank the rest, next day
 
         SetPhase(GamePhase.Extracted);
         RunExtracted?.Invoke();
 
-        // Temporary: the NPC intermission and score screen will replace this
-        if (restartAfterExtract && GameManager.Instance != null) GameManager.Instance.RestartRun();
+        if (extractionCutscene != null) extractionCutscene.Play(gate);
+        else if (restartAfterExtract && GameManager.Instance != null) GameManager.Instance.RestartRun();
     }
 
     // The player died: stop the cutscene so it cannot unlock a frozen player

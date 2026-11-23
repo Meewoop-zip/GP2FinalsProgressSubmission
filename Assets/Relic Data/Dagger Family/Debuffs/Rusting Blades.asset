@@ -19,3 +19,4 @@ MonoBehaviour:
   value: -0.5
   scoreBonus: 0.5
   description: Reduce Dagger Lifetime
+  cleanseCost: 80

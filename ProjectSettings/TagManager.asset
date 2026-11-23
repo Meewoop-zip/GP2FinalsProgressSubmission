@@ -48,6 +48,9 @@ TagManager:
   - name: DecorBack
     uniqueID: 1384260575
     locked: 0
+  - name: Gate
+    uniqueID: 167125003
+    locked: 0
   - name: SpikeHazard
     uniqueID: 732744955
     locked: 0
@@ -56,6 +59,9 @@ TagManager:
     locked: 0
   - name: Terrain
     uniqueID: 2166906983
+    locked: 0
+  - name: Prompt Text
+    uniqueID: 566144323
     locked: 0
   - name: Default
     uniqueID: 0
