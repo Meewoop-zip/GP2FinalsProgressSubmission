@@ -63,11 +63,20 @@ TagManager:
   - name: Prompt Text
     uniqueID: 566144323
     locked: 0
+  - name: Player Dash
+    uniqueID: 2254197091
+    locked: 0
+  - name: DaggerTrail
+    uniqueID: 3673039773
+    locked: 0
+  - name: Dagger
+    uniqueID: 1674639527
+    locked: 0
   - name: Default
     uniqueID: 0
     locked: 0
-  - name: Foreground
-    uniqueID: 2254197091
+  - name: Player
+    uniqueID: 962740541
     locked: 0
   m_RenderingLayers:
   - Default

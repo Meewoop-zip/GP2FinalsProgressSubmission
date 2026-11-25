@@ -50,6 +50,7 @@ public class DaggerSettings : ScriptableObject
     [SerializeField] private float hoverFallTimeout = 3f;
     [Tooltip("Placeholder look until you have art, so it reads differently from the left-click dagger.")]
     [SerializeField] private Color hoverThrowTint = new Color(0.4f, 0.8f, 1f, 1f);
+    [SerializeField] private Color shatteredTint = new Color(1f, 0.6f, 0f, 1f);
 
     [Header("Hover Throw: Arrival and Spin")]
     [Tooltip("The dagger starts slowing down this many units before its target. 0 = stops instantly.")]
@@ -77,6 +78,7 @@ public class DaggerSettings : ScriptableObject
     public float HoverFallGravityScale => hoverFallGravityScale;
     public float HoverFallTimeout => hoverFallTimeout;
     public Color HoverThrowTint => hoverThrowTint;
+    public Color ShatteredTint => shatteredTint;
 
     public float GrabCarryDistance => grabCarryDistance;
     public bool CrackedKeepsSpinning => crackedKeepsSpinning;

@@ -16,6 +16,8 @@ public class Dagger : MonoBehaviour
     private Rigidbody2D rb;
     private Collider2D col;
     private SpriteRenderer spriteRenderer;
+
+    private TrailRenderer trailRenderer;
     private Color defaultColor = Color.white;
 
     private DaggerState state = DaggerState.InQuiver;
@@ -48,6 +50,7 @@ public class Dagger : MonoBehaviour
     public bool IsCracked => state == DaggerState.Cracked;
     public bool IsAnchored => state == DaggerState.Embedded;
     public bool IsHoverThrow => isHoverThrow;
+
     public Vector2 Position => transform.position;
 
     // Where the player is pulled to. For an embedded dagger this is a point on the surface, not inside the wall.
@@ -65,6 +68,7 @@ public class Dagger : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         col = GetComponent<Collider2D>();
+        trailRenderer = GetComponent<TrailRenderer>();
         col.isTrigger = true; // detects hits without bouncing physically
 
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
@@ -119,8 +123,8 @@ public class Dagger : MonoBehaviour
         isDecelerating = false;
         CrackedBoss = null;
 
-        if (spriteRenderer != null)
-            spriteRenderer.color = hoverThrow ? settings.HoverThrowTint : defaultColor;
+        if (spriteRenderer != null) { spriteRenderer.color = hoverThrow ? settings.HoverThrowTint : defaultColor; } //Tints blue if hover throw, else it tints default color
+        if (trailRenderer != null) { trailRenderer.startColor = trailRenderer.endColor = hoverThrow ? settings.HoverThrowTint : defaultColor; }
 
         transform.position = origin;
         transform.rotation = Quaternion.FromToRotation(Vector3.right, direction); // sprite points right
@@ -209,8 +213,8 @@ public class Dagger : MonoBehaviour
         }
         else if (state == DaggerState.Cracked)
         {
-            if (InMask(settings.GroundLayers, layer))
-                Retire(DaggerOutcome.OnCooldown, settings.TimeoutCooldown); // landed without being grappled
+            if (InMask(settings.GroundLayers, layer)) { Retire(DaggerOutcome.OnCooldown, settings.TimeoutCooldown); }
+                 // landed without being grappled
         }
     }
 
@@ -277,7 +281,7 @@ public class Dagger : MonoBehaviour
         StartCoroutine(ExpireAfter(fallWait)); // safety for pits
     }
 
-    // Constant deceleration over the last few units, so the dagger stops exactly on its target
+    // Constant deceleration over the last few units, dagger stops exactly on its target
     private void ApplyArrivalSlowdown()
     {
         float slowDistance = Mathf.Min(settings.ArrivalSlowDistance, travelDistance * 0.6f);
@@ -342,6 +346,9 @@ public class Dagger : MonoBehaviour
         CrackedBoss = boss.GetComponentInParent<BossChaser>();
 
         float sideways = direction.x >= 0f ? 1f : -1f; // bounce the way it was travelling
+
+        if (spriteRenderer != null) { spriteRenderer.color = settings.ShatteredTint; }
+        if (trailRenderer != null) { trailRenderer.startColor = trailRenderer.endColor = settings.ShatteredTint; }
 
         rb.bodyType = RigidbodyType2D.Dynamic; // gravity-affected from now on
         rb.gravityScale = settings.BallisticGravityScale;

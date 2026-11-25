@@ -78,13 +78,18 @@ public class ScoreManager : MonoBehaviour
 
     [ContextMenu("Add 1000 Score")]
     public void AddTestScore() => AddScore(1000);
+    private float scoreRemainder; // the fraction that has not become a whole point yet
 
-    // The velocity and style scoring will call this. Debuffs raise the multiplier.
-    public void AddScore(int amount)
+    public void AddScore(float amount)
     {
-        if (amount <= 0) return;
+        if (amount <= 0f) return;
 
-        dayScore += Mathf.RoundToInt(amount * RelicInventory.ScoreMultiplier);
+        scoreRemainder += amount * RelicInventory.ScoreMultiplier;
+        int whole = Mathf.FloorToInt(scoreRemainder);
+        if (whole <= 0) return;
+
+        scoreRemainder -= whole;
+        dayScore += whole;
         ScoreChanged?.Invoke(dayScore, bankedScore);
     }
 
