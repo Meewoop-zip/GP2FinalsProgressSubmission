@@ -21,7 +21,7 @@ public class MainMenuController : MonoBehaviour
 
     [Header("Scenes")]
     [SerializeField] private string gameSceneName = "MovementText";
-    //[SerializeField] private string tutorialSceneName = "Tutorial";
+    [SerializeField] private string tutorialSceneName = "Tutorial";
     [SerializeField] private Button tutorialButton;
 
     [Header("Timing")]
@@ -45,8 +45,8 @@ public class MainMenuController : MonoBehaviour
             fullscreenToggle.onValueChanged.AddListener(SetFullscreen);
         }
 
-        //if (tutorialButton != null)
-            //tutorialButton.interactable = Application.CanStreamedLevelBeLoaded(tutorialSceneName);
+        if (tutorialButton != null)
+            tutorialButton.interactable = Application.CanStreamedLevelBeLoaded(tutorialSceneName);
     }
 
     private void Start()
@@ -73,7 +73,7 @@ public class MainMenuController : MonoBehaviour
 
 
     public void OnStartGamePressed() { LoadScene(gameSceneName); }
-    //public void OnPlayTutorialPressed() { LoadScene(tutorialSceneName); }
+    public void OnPlayTutorialPressed() { LoadScene(tutorialSceneName); }
     public void OnSettingsPressed() { OpenScreen(settingsGroup); }
     public void OnControlsPressed() { OpenScreen(controlsGroup); }
     public void OnBackPressed() { OpenScreen(mainGroup); }
