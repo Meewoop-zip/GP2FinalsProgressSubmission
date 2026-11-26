@@ -1,44 +1,80 @@
 using UnityEngine;
 
-// Scrolls a background layer at its own speed. Use a Tiled sprite wider than the screen plus one tile.
 public class ParallaxLayer : MonoBehaviour
 {
-    [SerializeField] private Camera targetCamera;
-    [Tooltip("1 = stays fixed on screen (far sky). 0 = moves with the world. In between = parallax.")]
-    [SerializeField, Range(0f, 1f)] private float followFactor = 0.7f;
-    [Tooltip("Width of ONE repeat of the art, in world units. Makes the layer loop forever. 0 = no looping.")]
-    [SerializeField] private float tileWidth = 0f;
+    [SerializeField] private Transform cameraTransform;
+    [Range(0f, 1f)]
+    [SerializeField] private float parallaxEffect = 0.5f;
 
-    private float startX;
-    private float cameraStartX;
+    private Transform layerRoot;
+    private float startCameraX;
+    private float startPosX;
+    private float tileWidth;
 
-    void Awake()
+    private void Start()
     {
-        if (targetCamera == null) targetCamera = Camera.main;
-        if (targetCamera == null) Debug.LogError("ParallaxLayer: no camera assigned and no Main Camera found.", this);
+        if (cameraTransform == null)
+            cameraTransform = Camera.main.transform;
+
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        if (sr == null)
+        {
+            Debug.LogWarning($"No SpriteRenderer found on {gameObject.name}");
+            enabled = false;
+            return;
+        }
+
+        startCameraX = cameraTransform.position.x;
+        startPosX = transform.position.x;
+        tileWidth = sr.bounds.size.x;
+
+        // Create an unscaled parent container so clones don't double your sprite's scale
+        GameObject rootObj = new GameObject($"{gameObject.name}_Root");
+        rootObj.transform.SetParent(transform.parent);
+        rootObj.transform.position = transform.position;
+        layerRoot = rootObj.transform;
+
+        // Place this sprite inside the container, then spawn Left and Right copies
+        transform.SetParent(layerRoot, true);
+        SpawnCopy(-tileWidth, "Left");
+        SpawnCopy(tileWidth, "Right");
     }
 
-    void Start()
+    private void SpawnCopy(float offsetX, string suffix)
     {
-        if (targetCamera == null) return;
+        GameObject copy = Instantiate(gameObject, layerRoot);
+        copy.name = $"{gameObject.name}_{suffix}";
+        copy.transform.localPosition = new Vector3(offsetX, 0f, 0f);
 
-        startX = transform.position.x;
-        cameraStartX = targetCamera.transform.position.x;
+        // Remove this script from the visual copies so they don't spawn their own copies
+        Destroy(copy.GetComponent<ParallaxLayer>());
     }
 
-    void LateUpdate()
+    private void LateUpdate()
     {
-        if (targetCamera == null) return;
+        float cameraX = cameraTransform.position.x;
+        float cameraDeltaX = cameraX - startCameraX;
 
-        float camX = targetCamera.transform.position.x;
-        float x;
+        // Calculate new X position based on parallax speed
+        float currentCenterX = startPosX + (cameraDeltaX * parallaxEffect);
+        float distanceFromCamera = cameraX - currentCenterX;
 
-        if (tileWidth > 0.01f)
-            x = camX - Mathf.Repeat(camX * (1f - followFactor), tileWidth); // loops: the jump is one full tile, so it is invisible
-        else
-            x = startX + (camX - cameraStartX) * followFactor;
+        // Leapfrog the container forward or backward when the camera passes one tile width
+        while (distanceFromCamera >= tileWidth)
+        {
+            startPosX += tileWidth;
+            currentCenterX += tileWidth;
+            distanceFromCamera -= tileWidth;
+        }
+        while (distanceFromCamera <= -tileWidth)
+        {
+            startPosX -= tileWidth;
+            currentCenterX -= tileWidth;
+            distanceFromCamera += tileWidth;
+        }
 
-        Vector3 p = transform.position;
-        transform.position = new Vector3(x, p.y, p.z);
+        Vector3 pos = layerRoot.position;
+        pos.x = currentCenterX;
+        layerRoot.position = pos;
     }
 }

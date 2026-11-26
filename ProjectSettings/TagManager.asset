@@ -18,8 +18,8 @@ TagManager:
   - Wall
   - Dagger
   - Boss
-  - 
-  - 
+  - BackgroundRoom
+  - BackgroundGame
   - 
   - 
   - 
@@ -39,8 +39,20 @@ TagManager:
   - 
   - 
   m_SortingLayers:
+  - name: BGPlayer
+    uniqueID: 4155000523
+    locked: 0
   - name: BG
     uniqueID: 3807800409
+    locked: 0
+  - name: MG1
+    uniqueID: 2694666955
+    locked: 0
+  - name: MG2
+    uniqueID: 593910719
+    locked: 0
+  - name: FG
+    uniqueID: 895886729
     locked: 0
   - name: RoomBG
     uniqueID: 3365020671
