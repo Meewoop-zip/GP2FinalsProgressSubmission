@@ -147,7 +147,7 @@ public class BossChaser : MonoBehaviour
     // Called by the Shatter-Catch. The boss stops chasing, and is harmless, for the stun duration.
     public void Stun()
     {
-        if (!isChasing || isAttacking || settings == null) return;
+        if (!isChasing || settings == null) return;
 
         if (stunRoutine != null) StopCoroutine(stunRoutine);
         stunRoutine = StartCoroutine(StunRoutine());
@@ -203,7 +203,7 @@ public class BossChaser : MonoBehaviour
 
     void OnTriggerStay2D(Collider2D other)
     {
-        if (!isChasing || isStunned || isAttacking || Time.time < contactGraceUntil) return;
+        if (!isChasing || !isMoving || isStunned || isAttacking || Time.time < contactGraceUntil) return;
 
         if (other.TryGetComponent(out PlayerMovement player))
         {

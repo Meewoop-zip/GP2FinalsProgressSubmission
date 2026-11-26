@@ -110,6 +110,9 @@ public class VelocityScorer : MonoBehaviour
     private void LogPacingEstimate()
     {
         float rate = Mathf.Max(0f, assumedAverageSpeed - minSpeed) * pointsPerSpeedUnit;
+
+        if (ScoreManager.Instance != null) rate *= ScoreManager.Instance.CurrentMultiplier;
+
         int minimum = ScoreManager.Instance != null ? ScoreManager.Instance.MinimumToLeave : 100;
 
         if (rate <= 0f)

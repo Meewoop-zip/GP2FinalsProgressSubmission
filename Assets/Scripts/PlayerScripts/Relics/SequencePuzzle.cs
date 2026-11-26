@@ -29,11 +29,11 @@ public class SequencePuzzle : RelicPuzzle
 
     IEnumerator Run(float showTime)
     {
-        prompt.text = "Memorize the pattern!";
+        prompt.text = "Memorize";
         display.text = string.Join(" ", System.Array.ConvertAll(seq, s => glyphs[s]));
         yield return new WaitForSeconds(showTime);
 
-        prompt.text = "Repeat it using your arrow keys!";
+        prompt.text = "Repeat with <b>ARROW KEYS</b>";
         Refresh();
         accepting = true;
     }

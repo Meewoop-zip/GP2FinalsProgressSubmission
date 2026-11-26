@@ -155,6 +155,7 @@ public class PhaseController : MonoBehaviour
 
     private void StartHunt()
     {
+
         if (playerMovement != null) playerMovement.SetMovementLocked(false);
         SetDaggerAbilities(true);
 
@@ -162,7 +163,9 @@ public class PhaseController : MonoBehaviour
         {
             foreach (BossChaser boss in bosses)
             {
-                if (boss != null) boss.StartChase();
+                if (boss == null) continue;
+                if (!boss.gameObject.activeSelf) boss.gameObject.SetActive(true); // safety: a chase cannot start on an inactive boss
+                boss.StartChase();
             }
         }
 

@@ -15,9 +15,16 @@ public class ScoreManager : MonoBehaviour
     [Tooltip("Day's earnings needed to open the gate, for day 1, 2, 3... The last value is used for later days. Waived at dawn.")]
     [SerializeField] private int[] minimumScores = { 100, 150, 220, 300 };
 
+    [Header("Score multiplier")]
+    [Tooltip("Everyone earns at this rate. Debuffs add to it, so relics are how you earn faster.")]
+    [SerializeField] private float baseMultiplier = 0.5f;
+
+   
+
     private int dayScore;
     private GameManager gameManager;
 
+    public float CurrentMultiplier => baseMultiplier + RelicInventory.DebuffBonus; // the HUD can show this
     public int DayScore => dayScore;
     public int BankedScore => bankedScore;
     public int CurrentDay => currentDay;

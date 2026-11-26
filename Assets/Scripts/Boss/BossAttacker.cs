@@ -67,6 +67,7 @@ public class BossAttacker : MonoBehaviour
     {
         boss.ChaseStarted += OnChaseStarted;
         boss.ChaseStopped += CancelAll;
+        boss.Stunned += InterruptAttack;
         if (player != null) player.Died += CancelAll;
     }
 
@@ -81,6 +82,7 @@ public class BossAttacker : MonoBehaviour
     {
         boss.ChaseStarted -= OnChaseStarted;
         boss.ChaseStopped -= CancelAll;
+        boss.Stunned -= InterruptAttack;
         if (player != null) player.Died -= CancelAll;
         if (clock != null) clock.DawnExpired -= OnDawnExpired;
         CancelAll();
@@ -95,9 +97,9 @@ public class BossAttacker : MonoBehaviour
         StartCoroutine(AttackLoop());
     }
 
-    private IEnumerator AttackLoop()
+    private IEnumerator AttackLoop(bool useFirstDelay = true)
     {
-        yield return firstDelayWait;
+        if (useFirstDelay) yield return firstDelayWait;
 
         while (boss.IsChasing)
         {
@@ -217,5 +219,18 @@ public class BossAttacker : MonoBehaviour
             bag[bag.Count - 1] = bag[0];
             bag[0] = temp;
         }
+    }
+
+    // Shatter-Catch stuns the boss. Drops the current attack and its cues, then carry on after the stun.
+    // Dawn finisher cannot be interrupted.
+    private void InterruptAttack()
+    {
+        if (!IsAttacking || finisherStarted) return;
+
+        StopAllCoroutines();                       // stops the attack and the attack loop
+        if (currentAttack != null) currentAttack.Cancel();
+        FinishAttack();                            // chase resumes from the nearest breadcrumb after the stun
+
+        StartCoroutine(AttackLoop(false));         // restart the loop with no first delay
     }
 }

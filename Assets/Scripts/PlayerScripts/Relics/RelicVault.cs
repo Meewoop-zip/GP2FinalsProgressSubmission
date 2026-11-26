@@ -23,6 +23,12 @@ public class RelicVault : MonoBehaviour
     [SerializeField] Color healthColor = new Color(1f, 0.45f, 0.45f, 1f);
     [SerializeField] Color daggerColor = new Color(0.8f, 0.8f, 0.4f, 1f);
 
+    [Tooltip("Seconds the vault stays locked after a failed puzzle.")]
+    [SerializeField, Min(0f)] float lockoutSeconds = 2f;
+
+    // Observer pattern: the prompt listens. Static, so it needs no reference to any vault.
+    public static event System.Action<float> PuzzleFailed; // lockout seconds
+
     RelicPuzzle chosen;
     RelicPuzzle activePuzzle;
     RelicEffect buff;
@@ -160,7 +166,9 @@ public class RelicVault : MonoBehaviour
             activePuzzle = null;
             busy = false;
             StartCoroutine(EnableNextFrame(player));
-            StartCoroutine(Lockout(2f));
+            StartCoroutine(Lockout(lockoutSeconds));
+            PuzzleFailed?.Invoke(lockoutSeconds);
+
         };
         puzzle.OnCancelled += () =>
         {

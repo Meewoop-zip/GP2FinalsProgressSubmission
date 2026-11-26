@@ -34,11 +34,15 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     public int MaxHealth => effectiveMax;
     public bool IsDead => isDead;
     public bool IsBossImmune => bossImmuneHeld || Time.time < bossImmuneUntil;
+    public float InvulnerabilitySeconds => invulnerabilitySeconds;
 
-    // Observer pattern: the HUD, audio, and GameManager listen to these
+
+    public event Action<Vector2> HitFrom; // where the damage came from
     public event Action<int, int> HealthChanged; // current, max
     public event Action Damaged;
     public event Action Died;
+
+ 
 
     void Awake()
     {
@@ -138,9 +142,17 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         bossImmuneUntil = Mathf.Max(bossImmuneUntil, Time.time + seconds);
     }
 
-    // IDamageable: hazards call this. The "double damage" debuff multiplies the amount.
     [ContextMenu("Take 1 Damage")]
+    private void TestDamage() => TakeDamage(1);
+
+    // No source given: the player is pushed backward
     public void TakeDamage(int amount)
+    {
+        TakeDamage(amount, (Vector2)transform.position + Vector2.right);
+    }
+
+    // IDamageable: hazards call this. The "double damage" debuff multiplies the amount.
+    public void TakeDamage(int amount, Vector2 sourcePosition)
     {
         if (isDead || isInvulnerable || amount <= 0) return;
 
@@ -157,6 +169,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         }
 
         StartCoroutine(InvulnerabilityRoutine());
+        HitFrom?.Invoke(sourcePosition);
     }
 
     // Ignores invulnerability. Used by the boss.

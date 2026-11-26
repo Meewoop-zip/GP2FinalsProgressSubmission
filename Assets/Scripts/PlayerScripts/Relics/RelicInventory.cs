@@ -24,7 +24,6 @@ public static class RelicInventory
         }
     }
 
-    // Observer pattern: PlayerStats and the HUD listen to these
     public static event Action Changed;
     public static event Action<RelicEffect, RelicEffect> RelicClaimed; // buff, debuff (for the reveal popup)
 
@@ -68,5 +67,17 @@ public static class RelicInventory
 
         Changed?.Invoke(); // PlayerStats recalculates
         return true;
+    }
+    public static float DebuffBonus
+    {
+        get
+        {
+            float total = 0f;
+            for (int i = 0; i < held.Count; i++)
+            {
+                if (held[i].IsDebuff) total += held[i].ScoreBonus;
+            }
+            return total;
+        }
     }
 }

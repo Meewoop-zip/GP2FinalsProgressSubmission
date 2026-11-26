@@ -15,5 +15,5 @@ MonoBehaviour:
   baseSpeed: 6
   speedGainPerSecond: 0.15
   maxSpeed: 10
-  startDelay: 0.5
+  startDelay: 3
   stunDuration: 3

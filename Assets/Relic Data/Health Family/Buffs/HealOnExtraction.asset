@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 89f2b69c001e30b479fa0d2d0790afa9, type: 3}
   m_Name: HealOnExtraction
   m_EditorClassIdentifier: Assembly-CSharp::RelicEffect
-  displayName: HealOnExtraction
+  displayName: Gifted
   family: 1
   isDebuff: 0
   stat: 4
   value: 1
   scoreBonus: 0
-  description: Heal on Extraction
+  description: +1 Heal on Extraction
+  cleanseCost: 50

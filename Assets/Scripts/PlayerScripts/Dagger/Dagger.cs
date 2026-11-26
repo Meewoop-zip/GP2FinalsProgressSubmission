@@ -200,10 +200,7 @@ public class Dagger : MonoBehaviour
                 if (!IsLeavingSurface(other)) Embed(other);
             }
             else if (!isHoverThrow && InMask(settings.BounceLayers, layer))
-            {
-                BossChaser hitBoss = other.GetComponentInParent<BossChaser>();
-                if (hitBoss != null && hitBoss.IsAttacking) return; // the boss is attacking: the dagger passes through
-
+            {           
                 Crack(other);
             }
         }
