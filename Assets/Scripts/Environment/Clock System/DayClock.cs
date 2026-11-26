@@ -3,7 +3,7 @@ using UnityEngine;
 
 public enum DayStage { Day, Dusk, Night, Dawn }
 
-// One stage of the day. All values are tunable in the Inspector.
+// The day-night clock. Starts when the hunt starts (after prep and the boss cutscene), ends at extraction or death.
 [Serializable]
 public class StageSettings
 {
@@ -35,6 +35,7 @@ public class DayClock : MonoBehaviour
     [SerializeField]
     private StageSettings[] stages =
     {
+
         new StageSettings(DayStage.Day,  120f, 0.9f, 0f),
         new StageSettings(DayStage.Dusk,  60f, 0.6f, 0.5f),
         new StageSettings(DayStage.Night, 60f, 0.4f, 1f),
@@ -79,7 +80,7 @@ public class DayClock : MonoBehaviour
 
     void OnEnable()
     {
-        PrepPhaseTimer.OnPrepStarted += StartClock; // static event
+
         if (phaseController != null) phaseController.PhaseChanged += OnPhaseChanged;
     }
 
@@ -92,7 +93,6 @@ public class DayClock : MonoBehaviour
 
     void OnDisable()
     {
-        PrepPhaseTimer.OnPrepStarted -= StartClock;
         if (phaseController != null) phaseController.PhaseChanged -= OnPhaseChanged;
         if (gameManager != null) gameManager.RunEnded -= StopClock;
     }
@@ -147,8 +147,12 @@ public class DayClock : MonoBehaviour
 
     private void OnPhaseChanged(GamePhase phase)
     {
-        if (phase == GamePhase.Cutscene) paused = true;
-        else if (phase == GamePhase.Hunt) paused = false;
+        if (phase == GamePhase.Hunt)
+        {
+            if (!running) StartClock(); // first time the hunt begins
+            else paused = false;
+        }
+        else if (phase == GamePhase.Cutscene) paused = true;
         else if (phase == GamePhase.Extracted) running = false;
     }
 
